@@ -1,0 +1,4 @@
+const SUPABASE_URL = 'GANTI_DENGAN_PROJECT_URL';
+const SUPABASE_KEY = 'GANTI_DENGAN_ANON_KEY';
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
