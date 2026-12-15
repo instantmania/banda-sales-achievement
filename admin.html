@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | BANDA SALES ACHIEVEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+
+  <main class="container">
+    <!-- Login -->
+    <section id="login-view" class="narrow">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Admin</h1>
+          <p class="page-sub">Masuk untuk mengatur target dan data.</p>
+        </div>
+      </div>
+      <form id="login-form" class="card">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </div>
+        <button class="btn block" type="submit">Masuk</button>
+        <p class="error" id="login-error"></p>
+      </form>
+    </section>
+
+    <!-- Panel admin -->
+    <section id="panel-view" class="hidden">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Admin</h1>
+          <p class="page-sub">Atur target, orang, dan data sales.</p>
+        </div>
+        <button class="btn ghost" id="logout">Keluar</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="target">Target Bulanan</button>
+        <button class="tab" data-tab="people">Orang &amp; Posisi</button>
+        <button class="tab" data-tab="sales">Data Sales</button>
+      </div>
+
+      <!-- Tab target -->
+      <div id="tab-target" class="grid grid-2">
+        <div class="card">
+          <h2>Target bulanan</h2>
+          <div class="field">
+            <label for="t-month">Bulan</label>
+            <input type="month" id="t-month">
+          </div>
+          <div class="field">
+            <label for="t-total">Target total (Rp)</label>
+            <input id="t-total" inputmode="numeric" placeholder="0">
+          </div>
+          <div id="t-shares"></div>
+          <p class="note" id="t-percent"></p>
+          <button class="btn block" id="t-save" type="button">Simpan Target</button>
+          <p class="note" id="t-note" style="margin: 12px 0 0"></p>
+        </div>
+        <div class="card">
+          <h2>Target per orang</h2>
+          <div class="table-wrap" id="t-preview"></div>
+          <div id="t-warn"></div>
+        </div>
+      </div>
+
+      <!-- Tab orang & posisi -->
+      <div id="tab-people" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2 id="p-form-title">Tambah orang</h2>
+            <form id="person-form">
+              <input type="hidden" id="p-id">
+              <div class="field">
+                <label for="p-name">Nama</label>
+                <input id="p-name" required>
+              </div>
+              <div class="field">
+                <label for="p-position">Posisi</label>
+                <select id="p-position"></select>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="p-join">Tanggal bergabung</label>
+                  <input type="date" id="p-join" required>
+                </div>
+                <div class="field">
+                  <label for="p-end">Tanggal keluar</label>
+                  <input type="date" id="p-end">
+                </div>
+              </div>
+              <div class="actions" style="justify-content: flex-start">
+                <button class="btn" type="submit">Simpan</button>
+                <button class="btn ghost hidden" type="button" id="p-cancel">Batal</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Posisi</h2>
+            <div id="pos-list"></div>
+            <form id="pos-form" class="row" style="margin-top: 14px">
+              <input id="pos-name" placeholder="Nama posisi baru" required>
+              <button class="btn" type="submit" style="flex: 0 0 auto">Tambah</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card section">
+          <h2>Daftar orang</h2>
+          <div class="table-wrap" id="people-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab data sales -->
+      <div id="tab-sales" class="hidden">
+        <div class="card">
+          <div class="toolbar" style="margin-bottom: 16px">
+            <div class="field">
+              <label for="s-month">Bulan</label>
+              <input type="month" id="s-month">
+            </div>
+          </div>
+          <div class="table-wrap" id="s-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
