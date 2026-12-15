@@ -1,38 +1,22 @@
+/* BANDA SALES ACHIEVEMENT - fungsi bersama (versi lengkap) */
+
+/* ---------- Dasar ---------- */
+const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
-
 const rupiah = (n) => 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+const formatNumber = (n) => Math.round(Number(n || 0)).toLocaleString('id-ID');
+const parseMoney = (s) => Number(String(s || '').replace(/\D/g, '')) || 0;
+const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
+const fmtPct = (n) => (Math.round(n * 10) / 10).toLocaleString('id-ID') + '%';
+const signedRp = (n) => (n >= 0 ? '+' : '-') + rupiah(Math.abs(n));
 
-const toISODate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-// ym = "2026-12" -> "2026-12-01"
-const monthStart = (ym) => `${ym}-01`;
-
-// ym = "2026-12" -> "2026-12-31"
-function monthEnd(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return toISODate(new Date(y, m, 0));
-}
-
-function daysInMonth(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m, 0).getDate();
-}
-
-function currentYM() {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-}
-
-function monthLabel(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
-}
-
-function dateLabel(iso) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
+function compactRp(n) {
+  n = Number(n || 0);
+  const f = (v, u) => (Math.round(v * 10) / 10).toLocaleString('id-ID') + ' ' + u;
+  if (Math.abs(n) >= 1e9) return f(n / 1e9, 'M');
+  if (Math.abs(n) >= 1e6) return f(n / 1e6, 'jt');
+  if (Math.abs(n) >= 1e3) return f(n / 1e3, 'rb');
+  return String(Math.round(n));
 }
 
 function escapeHtml(s) {
@@ -41,95 +25,100 @@ function escapeHtml(s) {
   ));
 }
 
-function renderNav(active) {
-  const links = [
-    ['index.html', 'Dashboard', 'dashboard'],
-    ['input.html', 'Input Sales', 'input'],
-    ['history.html', 'History', 'history'],
-    ['admin.html', 'Admin', 'admin'],
-  ];
-  document.getElementById('nav').innerHTML = `
-    <div class="header-inner">
-      <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
-      <nav>
-        ${links.map((l) => `<a href="${l[0]}" class="${l[2] === active ? 'active' : ''}">${l[1]}</a>`).join('')}
-      </nav>
-    </div>`;
+/* ---------- Tanggal ---------- */
+const toISODate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayISO = () => toISODate(new Date());
+const parseISO = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const addDays = (iso, n) => {
+  const d = parseISO(iso);
+  d.setDate(d.getDate() + n);
+  return toISODate(d);
+};
+const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000); // b - a
+// Awal minggu = Senin
+const weekStart = (iso) => {
+  const d = parseISO(iso);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return toISODate(d);
+};
+const monthStart = (ym) => `${ym}-01`;
+function monthEnd(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return toISODate(new Date(y, m, 0));
 }
-
-function showToast(msg) {
-  let t = document.getElementById('toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    document.body.appendChild(t);
-  }
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2600);
+function daysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
 }
-
-// Data yang dipakai di banyak halaman
-async function getPositions() {
-  const { data, error } = await db.from('positions').select('*').order('id');
-  if (error) throw error;
-  return data;
+function currentYM() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }
-
-async function getPeople() {
-  const { data, error } = await db.from('people').select('*').order('name');
-  if (error) throw error;
-  return data;
+function addMonths(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 }
-
-/* ===== Tambahan ===== */
-const $ = (id) => document.getElementById(id);
-
-const formatNumber = (n) => Math.round(Number(n || 0)).toLocaleString('id-ID');
-const parseMoney = (s) => Number(String(s || '').replace(/\D/g, '')) || 0;
-
-// Input nominal otomatis berformat 1.500.000
-function bindMoneyInput(el) {
-  el.addEventListener('input', () => {
-    const n = parseMoney(el.value);
-    el.value = n ? formatNumber(n) : '';
+function monthLabel(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+function dateLabel(iso) {
+  return parseISO(iso).toLocaleDateString('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
 }
+const shortDate = (iso) => parseISO(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+const fmtDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '-');
 
-// Ambil semua sales dalam rentang tanggal (otomatis per 1000 baris)
-async function getSalesRange(from, to) {
-  const all = [];
-  const size = 1000;
-  for (let start = 0; ; start += size) {
-    const { data, error } = await db.from('sales_entries').select('*')
-      .gte('sale_date', from).lte('sale_date', to)
-      .order('sale_date').order('id')
-      .range(start, start + size - 1);
-    if (error) throw error;
-    all.push(...data);
-    if (data.length < size) break;
-  }
-  return all;
+/* ---------- Perubahan naik/turun ---------- */
+function deltaHTML(cur, prev) {
+  if (!prev) return cur ? '<span class="delta up">baru</span>' : '<span class="delta flat">-</span>';
+  const d = cur - prev;
+  if (d === 0) return '<span class="delta flat">0%</span>';
+  const p = (d / prev) * 100;
+  return `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${fmtPct(Math.abs(p))}</span>`;
 }
 
-const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
-const fmtPct = (n) => (Math.round(n * 10) / 10).toLocaleString('id-ID') + '%';
-
+/* ---------- Bar kecil ---------- */
 function barHTML(p) {
   const w = Math.max(0, Math.min(p, 100));
   return `<div class="bar"><span style="width:${w}%"></span></div>`;
 }
 
-function splitHTML(reg, promo) {
-  const t = reg + promo;
-  if (!t) return '<div class="split"></div>';
-  const rp = (reg / t) * 100;
-  return `<div class="split"><div class="reg" style="width:${rp}%"></div><div class="promo" style="width:${100 - rp}%"></div></div>`;
+/* ---------- Avatar ----------
+   Foto disimpan di GitHub: img/avatars/<nama>.jpg  (huruf kecil, spasi jadi tanda -)
+   Contoh: "AJI" -> img/avatars/aji.jpg, "Siti Nur" -> img/avatars/siti-nur.jpg
+   Kalau foto tidak ada, tampil huruf pertama nama. */
+const AVATAR_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+
+function slugify(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
-/* ===== Navbar ikon:=====
-   Fungsi renderNav di bawah ini menggantikan renderNav yang lama
-   (JavaScript memakai deklarasi yang paling bawah). */
+function avatarHTML(name, size = 'md') {
+  const slug = slugify(name);
+  const ini = escapeHtml(String(name || '?').trim().charAt(0).toUpperCase());
+  return `<span class="avatar ${size}"><span class="ini">${ini}</span>`
+    + `<img src="img/avatars/${slug}.${AVATAR_EXTS[0]}" data-slug="${slug}" data-i="0" alt="" loading="lazy" `
+    + `onerror="avatarNext(this)" onload="this.classList.add('ok')"></span>`;
+}
+
+function avatarNext(img) {
+  const i = Number(img.dataset.i) + 1;
+  if (i >= AVATAR_EXTS.length) { img.remove(); return; }
+  img.dataset.i = i;
+  img.src = `img/avatars/${img.dataset.slug}.${AVATAR_EXTS[i]}`;
+}
+
+/* ---------- Navigasi bawah ---------- */
 function renderNav(active) {
   const ico = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -137,6 +126,10 @@ function renderNav(active) {
     {
       key: 'dashboard', href: 'index.html', label: 'Dashboard',
       icon: ico('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    },
+    {
+      key: 'compare', href: 'compare.html', label: 'Compare',
+      icon: ico('<path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/><path d="M3 20h18"/>'),
     },
     {
       key: 'input', href: 'input.html', label: 'Input',
@@ -152,13 +145,11 @@ function renderNav(active) {
     },
   ];
 
-  // Header atas hanya berisi nama (tanpa menu)
   document.getElementById('nav').innerHTML = `
     <div class="header-inner">
       <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
     </div>`;
 
-  // Navbar ikon di bawah
   let bn = document.getElementById('bottom-nav');
   if (!bn) {
     bn = document.createElement('nav');
@@ -172,4 +163,79 @@ function renderNav(active) {
       <span class="ico">${l.icon}</span>
       <span class="lbl">${l.label}</span>
     </a>`).join('');
+}
+
+/* ---------- Notifikasi & input nominal ---------- */
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Input nominal otomatis berformat 1.500.000
+function bindMoneyInput(el) {
+  el.addEventListener('input', () => {
+    const n = parseMoney(el.value);
+    el.value = n ? formatNumber(n) : '';
+  });
+}
+
+/* ---------- Data dari Supabase ---------- */
+// Ambil semua baris (otomatis per 1000 baris). build() harus membuat query baru.
+async function fetchAll(build) {
+  const all = [];
+  const size = 1000;
+  for (let start = 0; ; start += size) {
+    const { data, error } = await build().range(start, start + size - 1);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < size) break;
+  }
+  return all;
+}
+
+async function getPositions() {
+  const { data, error } = await db.from('positions').select('*').order('id');
+  if (error) throw error;
+  return data;
+}
+
+async function getPeople() {
+  const { data, error } = await db.from('people').select('*').order('name');
+  if (error) throw error;
+  return data;
+}
+
+async function getPromos() {
+  const { data, error } = await db.from('promos').select('*')
+    .order('start_date', { ascending: false }).order('id', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+const getSalesRange = (from, to) => fetchAll(() =>
+  db.from('sales_entries').select('*')
+    .gte('sale_date', from).lte('sale_date', to).order('sale_date').order('id'));
+
+const getPromoSalesRange = (from, to) => fetchAll(() =>
+  db.from('promo_sales').select('*')
+    .gte('sale_date', from).lte('sale_date', to).order('sale_date').order('id'));
+
+/* ---------- Aturan umum ---------- */
+// Orang aktif pada tanggal tertentu / pada bulan tertentu
+const isActiveOn = (p, date) => p.join_date <= date && (!p.end_date || p.end_date >= date);
+const isActiveInMonth = (p, ym) =>
+  p.join_date <= monthEnd(ym) && (!p.end_date || p.end_date >= monthStart(ym));
+
+// Status promo: 'aktif' | 'belum' | 'berakhir'
+function promoStatus(p, date = todayISO()) {
+  if (date < p.start_date) return 'belum';
+  if (date > p.end_date) return 'berakhir';
+  return 'aktif';
 }
