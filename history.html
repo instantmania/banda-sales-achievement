@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History | BANDA SALES ACHIEVEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">History</h1>
+        <p class="page-sub">Riwayat pencapaian sales per orang.</p>
+      </div>
+      <div class="toolbar">
+        <div class="field">
+          <label for="h-person">Nama</label>
+          <select id="h-person"></select>
+        </div>
+        <div class="field">
+          <label for="h-month">Bulan</label>
+          <input type="month" id="h-month">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-3" id="h-summary"></div>
+
+    <section class="section">
+      <div class="card">
+        <h2>Ringkasan per bulan</h2>
+        <p class="note">Klik salah satu bulan untuk melihat detail hariannya.</p>
+        <div class="table-wrap" id="h-months"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2 id="h-daily-title">Detail harian</h2>
+        <div class="table-wrap" id="h-daily"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>
