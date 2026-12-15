@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare | BANDA SALES ACHIEVEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+
+  <main class="container">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Compare</h1>
+        <p class="page-sub">Bandingkan sales antar periode dan antar orang.</p>
+      </div>
+      <div class="toolbar">
+        <div class="field">
+          <label>Periode</label>
+          <div class="seg" id="c-mode">
+            <button type="button" data-mode="day" class="active">Harian</button>
+            <button type="button" data-mode="week">Mingguan</button>
+            <button type="button" data-mode="month">Bulanan</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="c-date">Tanggal acuan</label>
+          <input type="date" id="c-date">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-3" id="c-cards"></div>
+
+    <section class="section">
+      <div class="card">
+        <h2 id="c-chart-title">Tren</h2>
+        <div class="chart" id="c-chart"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Perbandingan per posisi</h2>
+        <div class="table-wrap" id="c-pos"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Perbandingan antar orang</h2>
+        <div class="table-wrap" id="c-people"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/compare.js"></script>
+</body>
+</html>
