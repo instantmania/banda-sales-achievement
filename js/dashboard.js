@@ -1,9 +1,9 @@
 function init() {
   renderNav('dashboard');
-  $('d-date').value = toISODate(new Date());
+  $('d-date').value = todayISO();
   $('d-date').addEventListener('change', load);
   $('d-today').addEventListener('click', () => {
-    $('d-date').value = toISODate(new Date());
+    $('d-date').value = todayISO();
     load();
   });
   load();
@@ -17,40 +17,52 @@ async function load() {
   const me = monthEnd(ym);
 
   try {
-    const [positions, people, entries, tg] = await Promise.all([
+    const [positions, people, entries, promoSales, promos, tg] = await Promise.all([
       getPositions(),
       getPeople(),
       getSalesRange(ms, me),
+      getPromoSalesRange(ms, me),
+      getPromos(),
       db.from('person_targets').select('*').eq('month', ms),
     ]);
     if (tg.error) throw tg.error;
-    render({ date, ym, positions, people, entries, targets: tg.data });
+
+    // Promo yang berlaku pada tanggal terpilih + total quantity terjual (semua tanggal)
+    const activePromos = promos.filter((p) => promoStatus(p, date) === 'aktif');
+    const promoTotals = {};
+    if (activePromos.length) {
+      const rows = await fetchAll(() =>
+        db.from('promo_sales').select('promo_id,qty')
+          .in('promo_id', activePromos.map((p) => p.id)).order('id'));
+      rows.forEach((r) => { promoTotals[r.promo_id] = (promoTotals[r.promo_id] || 0) + Number(r.qty); });
+    }
+
+    render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets: tg.data });
   } catch (e) {
     console.error(e);
     showToast('Gagal memuat dashboard');
   }
 }
 
-function render({ date, ym, positions, people, entries, targets }) {
+function render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets }) {
   const nDays = daysInMonth(ym);
   const peopleMap = Object.fromEntries(people.map((p) => [p.id, p]));
 
-  // Hitung statistik per orang
+  // Statistik per orang
   const stats = {};
-  const ensure = (id) => (stats[id] ||= { id, month: 0, day: 0, dayReg: 0, dayPromo: 0, target: 0 });
+  const ensure = (id) => (stats[id] ||= { id, month: 0, day: 0, dayPromo: 0, target: 0 });
   targets.forEach((t) => { ensure(t.person_id).target = Number(t.target); });
 
-  let dayReg = 0, dayPromo = 0, monthTotal = 0;
+  let dayTotal = 0, monthTotal = 0, dayInputs = 0;
   entries.forEach((e) => {
     const a = Number(e.amount);
     const s = ensure(e.person_id);
     s.month += a;
     monthTotal += a;
-    if (e.sale_date === date) {
-      s.day += a;
-      if (e.is_promo) { s.dayPromo += a; dayPromo += a; }
-      else { s.dayReg += a; dayReg += a; }
-    }
+    if (e.sale_date === date) { s.day += a; dayTotal += a; dayInputs++; }
+  });
+  promoSales.forEach((r) => {
+    if (r.sale_date === date) ensure(r.person_id).dayPromo += Number(r.qty);
   });
 
   const list = Object.values(stats)
@@ -59,9 +71,7 @@ function render({ date, ym, positions, people, entries, targets }) {
     .sort((a, b) => b.month - a.month || a.person.name.localeCompare(b.person.name));
 
   const monthTarget = list.reduce((a, s) => a + s.target, 0);
-  const dayTotal = dayReg + dayPromo;
 
-  /* Subjudul */
   $('d-sub').textContent = dateLabel(date);
 
   /* Ringkasan */
@@ -72,8 +82,7 @@ function render({ date, ym, positions, people, entries, targets }) {
     <div class="card accent">
       <div class="label">Sales hari ini · ${dateLabel(date)}</div>
       <div class="stat">${rupiah(dayTotal)}</div>
-      ${splitHTML(dayReg, dayPromo)}
-      <div class="stat-sub">Reguler ${fmtPct(pct(dayReg, dayTotal))} · Promo ${fmtPct(pct(dayPromo, dayTotal))}</div>
+      <div class="stat-sub">${dayInputs} input penjualan</div>
     </div>
     <div class="card">
       <div class="label">Sales ${monthLabel(ym)}</div>
@@ -84,6 +93,22 @@ function render({ date, ym, positions, people, entries, targets }) {
         ${showElapsed ? ' · hari ke-' + elapsed + ' dari ' + nDays : ''}
       </div>
     </div>`;
+
+  /* Promo aktif */
+  $('promo-section').classList.toggle('hidden', !activePromos.length);
+  $('promos').innerHTML = activePromos.map((p) => {
+    const sold = promoTotals[p.id] || 0;
+    const left = diffDays(date, p.end_date);
+    const pp = pct(sold, p.target_qty || 0);
+    return `
+      <div class="card">
+        <div class="label">Promo · sisa ${left} hari</div>
+        <div class="stat" style="font-size: 20px">${escapeHtml(p.product_name)}</div>
+        <div class="stat-sub">Berlaku s/d ${fmtDate(p.end_date)}</div>
+        <div class="stat" style="font-size: 22px">${formatNumber(sold)} <span class="muted" style="font-size: 14px; font-weight: 500">${p.target_qty ? 'dari ' + formatNumber(p.target_qty) + ' pcs' : 'pcs terjual'}</span></div>
+        ${p.target_qty ? `<div class="progress"><span style="width:${Math.min(pp, 100)}%"></span></div><div class="stat-sub">${fmtPct(pp)} dari target</div>` : ''}
+      </div>`;
+  }).join('');
 
   /* Per posisi */
   const posCards = positions.map((pos) => {
@@ -118,7 +143,13 @@ function render({ date, ym, positions, people, entries, targets }) {
             return `
               <tr>
                 <td><span class="rank ${i < 3 ? 'top' : ''}">${i + 1}</span></td>
-                <td>${escapeHtml(s.person.name)} <span class="badge">${escapeHtml(pos ? pos.name : '-')}</span></td>
+                <td>
+                  <div class="who">
+                    ${avatarHTML(s.person.name, 'sm')}
+                    <a href="history.html?person=${s.person.id}">${escapeHtml(s.person.name)}</a>
+                    <span class="badge">${escapeHtml(pos ? pos.name : '-')}</span>
+                  </div>
+                </td>
                 <td class="num">${rupiah(s.month)}</td>
                 <td class="num">${s.target ? rupiah(s.target) : '-'}</td>
                 <td class="cell-bar"><div class="pct-text">${s.target ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
@@ -139,7 +170,7 @@ function render({ date, ym, positions, people, entries, targets }) {
         <thead>
           <tr>
             <th>Nama</th><th class="num">Sales hari ini</th><th class="num">Target harian</th>
-            <th>% target harian</th><th>Reguler / Promo</th>
+            <th>% target harian</th><th class="num">Qty promo</th>
           </tr>
         </thead>
         <tbody>
@@ -148,14 +179,11 @@ function render({ date, ym, positions, people, entries, targets }) {
             const p = pct(s.day, dt);
             return `
               <tr>
-                <td>${escapeHtml(s.person.name)}</td>
+                <td><div class="who">${avatarHTML(s.person.name, 'sm')}<span>${escapeHtml(s.person.name)}</span></div></td>
                 <td class="num">${rupiah(s.day)}</td>
                 <td class="num">${dt ? rupiah(dt) : '-'}</td>
                 <td class="cell-bar"><div class="pct-text">${dt ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
-                <td class="cell-bar">
-                  <div class="pct-text">${s.day ? fmtPct(pct(s.dayReg, s.day)) + ' / ' + fmtPct(pct(s.dayPromo, s.day)) : '-'}</div>
-                  ${splitHTML(s.dayReg, s.dayPromo)}
-                </td>
+                <td class="num">${s.dayPromo ? formatNumber(s.dayPromo) + ' pcs' : '-'}</td>
               </tr>`;
           }).join('')}
         </tbody>

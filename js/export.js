@@ -278,6 +278,16 @@ const PDF_SAND = [228, 214, 200];
 const PDF_SOFT = [250, 246, 241];
 const PDF_MUTED = [107, 128, 125];
 
+// Rata kanan / tengah untuk kolom angka, termasuk judul dan baris total
+function alignCells(right, center = []) {
+  return {
+    didParseCell: (h) => {
+      if (right.includes(h.column.index)) h.cell.styles.halign = 'right';
+      if (center.includes(h.column.index)) h.cell.styles.halign = 'center';
+    },
+  };
+}
+
 // Foto dari folder img/avatars (di GitHub), dikonversi jadi JPEG persegi
 async function loadAvatarJPEG(name) {
   const slug = slugify(name);
@@ -384,7 +394,7 @@ function pdfReport(doc, data, opts, sel, periode) {
       head: [['Nama', 'Posisi', 'Total Sales (Rp)', 'Target Periode (Rp)', 'Capaian', 'Peringkat', 'Qty Promo']],
       body,
       foot: [['TOTAL', '', formatNumber(sumT), formatNumber(sumTg), sumTg ? fmtPct(pct(sumT, sumTg)) : '-', '', formatNumber(sel.reduce((a, s) => a + s.promoQty, 0))]],
-      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'center' }, 6: { halign: 'right' } },
+      ...alignCells([2, 3, 4, 6], [5]),
     });
     y = doc.lastAutoTable.finalY + 10;
   }
@@ -405,7 +415,7 @@ function pdfReport(doc, data, opts, sel, periode) {
     doc.autoTable({
       ...base, startY: y, head, body,
       foot: [['TOTAL', ...totals.map(formatNumber), formatNumber(totals.reduce((a, b) => a + b, 0))]],
-      columnStyles: cs,
+      ...alignCells(Object.keys(cs).map(Number)),
       styles: { ...base.styles, fontSize: sel.length > 8 ? 7 : 8 },
     });
     y = doc.lastAutoTable.finalY + 10;
@@ -428,7 +438,7 @@ function pdfReport(doc, data, opts, sel, periode) {
         head: [['Tanggal', 'Nama', 'Produk promo', 'Qty']],
         body: all.map((r) => [fmtDate(r.date), r.name, r.product, formatNumber(r.qty)]),
         foot: [['TOTAL', '', '', formatNumber(all.reduce((a, r) => a + r.qty, 0))]],
-        columnStyles: { 3: { halign: 'right' } },
+        ...alignCells([3]),
       });
     }
   }
@@ -559,7 +569,7 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
           head: [['Tanggal', 'Penjualan (Rp)', '% target harian']],
           body,
           foot: [['TOTAL', formatNumber(st.total), st.target ? fmtPct(st.pct) + ' dari target' : '']],
-          columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+          ...alignCells([1, 2]),
         });
         y = doc.lastAutoTable.finalY + 10;
       }
@@ -580,7 +590,7 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
           head: [['Tanggal', 'Produk promo', 'Qty']],
           body: rows.map((r) => [fmtDate(r.date), r.product, formatNumber(r.qty)]),
           foot: [['TOTAL', '', formatNumber(st.promoQty)]],
-          columnStyles: { 2: { halign: 'right' } },
+          ...alignCells([2]),
         });
       }
     }

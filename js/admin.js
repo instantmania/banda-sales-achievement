@@ -1,14 +1,18 @@
 let positions = [];
 let people = [];
-
-const fmtDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '-');
+let promos = [];
+let salesMode = 'sales'; // 'sales' | 'promo'
+let salesRows = [];
+const TABS = ['target', 'people', 'promo', 'sales', 'export'];
 
 async function init() {
   renderNav('admin');
   bindMoneyInput($('t-total'));
+  bindMoneyInput($('es-amount'));
   $('t-month').value = currentYM();
   $('s-month').value = currentYM();
-  $('p-join').value = toISODate(new Date());
+  $('p-join').value = todayISO();
+  $('pr-start').value = todayISO();
 
   $('login-form').addEventListener('submit', login);
   $('logout').addEventListener('click', logout);
@@ -16,18 +20,44 @@ async function init() {
     t.addEventListener('click', () => switchTab(t.dataset.tab))
   );
 
+  // Target
   $('t-month').addEventListener('change', loadTargetMonth);
   $('t-total').addEventListener('input', updatePreview);
   $('t-save').addEventListener('click', saveTarget);
 
+  // Orang & posisi
   $('person-form').addEventListener('submit', savePerson);
   $('p-cancel').addEventListener('click', resetPersonForm);
   $('pos-form').addEventListener('submit', addPosition);
   $('pos-list').addEventListener('click', onPositionClick);
   $('people-list').addEventListener('click', onPeopleClick);
 
-  $('s-month').addEventListener('change', loadSales);
+  // Promo
+  $('promo-form').addEventListener('submit', savePromo);
+  $('pr-cancel').addEventListener('click', resetPromoForm);
+  $('promo-list').addEventListener('click', onPromoClick);
+
+  // Data sales
+  $('s-mode-sales').addEventListener('click', () => setSalesMode('sales'));
+  $('s-mode-promo').addEventListener('click', () => setSalesMode('promo'));
+  $('s-month').addEventListener('change', loadSalesTab);
+  $('s-person').addEventListener('change', renderSalesList);
+  $('s-day').addEventListener('change', renderSalesList);
+  $('s-reset').addEventListener('click', () => {
+    $('s-person').value = '';
+    $('s-day').value = '';
+    renderSalesList();
+  });
   $('s-list').addEventListener('click', onSalesClick);
+
+  // Popup koreksi
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
+  document.querySelectorAll('.modal').forEach((m) =>
+    m.addEventListener('click', (e) => { if (e.target === m) closeModals(); })
+  );
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+  $('es-form').addEventListener('submit', saveSalesEdit);
+  $('ep-form').addEventListener('submit', savePromoEdit);
 
   const { data } = await db.auth.getSession();
   if (data.session) showPanel();
@@ -46,6 +76,7 @@ async function showPanel() {
   try {
     positions = await getPositions();
     people = await getPeople();
+    promos = await getPromos();
   } catch (e) {
     console.error(e);
     showToast('Gagal memuat data');
@@ -54,7 +85,9 @@ async function showPanel() {
   renderPositions();
   renderPeople();
   await loadTargetMonth();
-  loadSales();
+  await loadPromoTab();
+  await loadSalesTab();
+  initExportTab(people, positions);
 }
 
 async function login(e) {
@@ -81,12 +114,10 @@ function switchTab(name) {
   document.querySelectorAll('.tab').forEach((t) =>
     t.classList.toggle('active', t.dataset.tab === name)
   );
-  ['target', 'people', 'sales'].forEach((n) =>
-    $('tab-' + n).classList.toggle('hidden', n !== name)
-  );
+  TABS.forEach((n) => $('tab-' + n).classList.toggle('hidden', n !== name));
 }
 
-/* ---------- Target bulanan ---------- */
+/* ======================= TARGET BULANAN ======================= */
 async function loadTargetMonth() {
   const ym = $('t-month').value;
   if (!ym) return;
@@ -138,8 +169,6 @@ function renderShares(shares) {
 
 function computeTargets() {
   const ym = $('t-month').value;
-  const ms = monthStart(ym);
-  const me = monthEnd(ym);
   const total = parseMoney($('t-total').value);
 
   const shares = {};
@@ -148,7 +177,7 @@ function computeTargets() {
   });
 
   // Orang yang aktif pada bulan tersebut (berdasarkan tanggal bergabung/keluar)
-  const active = people.filter((p) => p.join_date <= me && (!p.end_date || p.end_date >= ms));
+  const active = people.filter((p) => isActiveInMonth(p, ym));
 
   const rows = [];
   const emptyPositions = [];
@@ -237,7 +266,7 @@ async function saveTarget() {
   }
 }
 
-/* ---------- Posisi ---------- */
+/* ======================= POSISI ======================= */
 function renderPositions() {
   $('pos-list').innerHTML = positions.length
     ? positions.map((p) => `
@@ -283,13 +312,13 @@ async function onPositionClick(e) {
   loadTargetMonth();
 }
 
-/* ---------- Orang ---------- */
+/* ======================= ORANG ======================= */
 function renderPeople() {
   const order = (id) => positions.findIndex((p) => p.id === id);
   const list = [...people].sort((a, b) =>
     order(a.position_id) - order(b.position_id) || a.name.localeCompare(b.name)
   );
-  const today = toISODate(new Date());
+  const today = todayISO();
 
   if (!list.length) {
     $('people-list').innerHTML = '<div class="empty">Belum ada orang. Tambahkan lewat form di atas.</div>';
@@ -299,19 +328,20 @@ function renderPeople() {
   $('people-list').innerHTML = `
     <table>
       <thead>
-        <tr><th>Nama</th><th>Posisi</th><th>Bergabung</th><th>Keluar</th><th>Status</th><th></th></tr>
+        <tr><th>Nama</th><th>Posisi</th><th>Bergabung</th><th>Keluar</th><th>Status</th><th>File foto</th><th></th></tr>
       </thead>
       <tbody>
         ${list.map((p) => {
           const pos = positions.find((x) => x.id === p.position_id);
-          const aktif = p.join_date <= today && (!p.end_date || p.end_date >= today);
+          const aktif = isActiveOn(p, today);
           return `
             <tr>
-              <td>${escapeHtml(p.name)}</td>
+              <td><div class="who">${avatarHTML(p.name, 'sm')}<span>${escapeHtml(p.name)}</span></div></td>
               <td><span class="badge">${escapeHtml(pos ? pos.name : '-')}</span></td>
               <td>${fmtDate(p.join_date)}</td>
               <td>${fmtDate(p.end_date)}</td>
               <td>${aktif ? 'Aktif' : '<span class="muted">Tidak aktif</span>'}</td>
+              <td class="muted">${escapeHtml(slugify(p.name))}.jpg</td>
               <td>
                 <div class="actions">
                   <button class="btn ghost small" data-edit="${p.id}">Edit</button>
@@ -328,7 +358,7 @@ function resetPersonForm() {
   $('p-id').value = '';
   $('p-name').value = '';
   $('p-end').value = '';
-  $('p-join').value = toISODate(new Date());
+  $('p-join').value = todayISO();
   $('p-form-title').textContent = 'Tambah orang';
   $('p-cancel').classList.add('hidden');
 }
@@ -357,6 +387,8 @@ async function savePerson(e) {
   renderPeople();
   resetPersonForm();
   updatePreview();
+  fillSalesPersonSelect();
+  initExportTab(people, positions);
 }
 
 async function onPeopleClick(e) {
@@ -386,111 +418,131 @@ async function onPeopleClick(e) {
     people = await getPeople();
     renderPeople();
     updatePreview();
+    fillSalesPersonSelect();
+    initExportTab(people, positions);
   }
 }
 
-/* ---------- Data sales ---------- */
-async function loadSales() {
-  const ym = $('s-month').value;
-  if (!ym) return;
-  const { data, error } = await db.from('sales_entries').select('*')
-    .gte('sale_date', monthStart(ym)).lte('sale_date', monthEnd(ym))
-    .order('sale_date', { ascending: false }).order('id', { ascending: false })
-    .limit(500);
-  if (error) {
-    console.error(error);
-    return showToast('Gagal memuat data sales');
+/* ======================= PROMO ======================= */
+async function loadPromoTab() {
+  try {
+    promos = await getPromos();
+    const rows = await fetchAll(() => db.from('promo_sales').select('promo_id,qty').order('id'));
+    const sold = {};
+    rows.forEach((r) => { sold[r.promo_id] = (sold[r.promo_id] || 0) + Number(r.qty); });
+    renderPromos(sold);
+  } catch (e) {
+    console.error(e);
+    showToast('Gagal memuat promo');
   }
-  if (!data.length) {
-    $('s-list').innerHTML = '<div class="empty">Belum ada data di bulan ini.</div>';
+}
+
+function renderPromos(sold) {
+  if (!promos.length) {
+    $('promo-list').innerHTML = '<div class="empty">Belum ada produk promo.</div>';
     return;
   }
-  const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
-  $('s-list').innerHTML = `
+  const label = { aktif: 'Aktif', belum: 'Belum mulai', berakhir: 'Berakhir' };
+  $('promo-list').innerHTML = `
     <table>
       <thead>
-        <tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Produk</th><th class="num">Nominal</th><th></th></tr>
+        <tr><th>Produk</th><th>Berlaku</th><th>Status</th><th class="num">Terjual</th><th class="num">Target</th><th></th></tr>
       </thead>
       <tbody>
-        ${data.map((r) => `
-          <tr>
-            <td>${fmtDate(r.sale_date)}</td>
-            <td>${escapeHtml(names[r.person_id] || '-')}</td>
-            <td>${r.is_promo ? '<span class="badge promo">Promo</span>' : '<span class="badge">Reguler</span>'}</td>
-            <td>${r.is_promo ? escapeHtml((r.product || '-') + (r.qty ? ' × ' + r.qty : '')) : '-'}</td>
-            <td class="num">${rupiah(r.amount)}</td>
-            <td>
-              <div class="actions">
-                <button class="btn ghost small" data-edit="${r.id}" data-amount="${r.amount}">Edit</button>
-                <button class="btn ghost small" data-del="${r.id}">Hapus</button>
-              </div>
-            </td>
-          </tr>`).join('')}
+        ${promos.map((p) => {
+          const st = promoStatus(p);
+          return `
+            <tr>
+              <td>${escapeHtml(p.product_name)}</td>
+              <td>${fmtDate(p.start_date)} - ${fmtDate(p.end_date)}</td>
+              <td><span class="badge ${st === 'aktif' ? 'promo' : 'off'}">${label[st]}</span></td>
+              <td class="num">${formatNumber(sold[p.id] || 0)} pcs</td>
+              <td class="num">${p.target_qty ? formatNumber(p.target_qty) + ' pcs' : '-'}</td>
+              <td>
+                <div class="actions">
+                  <button class="btn ghost small" data-edit="${p.id}">Edit</button>
+                  <button class="btn ghost small" data-del="${p.id}">Hapus</button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('')}
       </tbody>
     </table>`;
 }
 
-async function onSalesClick(e) {
+function resetPromoForm() {
+  $('pr-id').value = '';
+  $('pr-name').value = '';
+  $('pr-target').value = '';
+  $('pr-start').value = todayISO();
+  $('pr-end').value = '';
+  $('pr-form-title').textContent = 'Tambah produk promo';
+  $('pr-cancel').classList.add('hidden');
+}
+
+async function savePromo(e) {
+  e.preventDefault();
+  const name = $('pr-name').value.trim();
+  const start = $('pr-start').value;
+  const end = $('pr-end').value;
+  const target = Math.floor(Number($('pr-target').value)) || null;
+
+  if (!name || !start || !end) return showToast('Lengkapi nama dan masa berlaku');
+  if (end < start) return showToast('Tanggal berakhir harus sama atau setelah tanggal mulai');
+
+  const payload = { product_name: name, start_date: start, end_date: end, target_qty: target };
+  const id = $('pr-id').value;
+  const { error } = id
+    ? await db.from('promos').update(payload).eq('id', id)
+    : await db.from('promos').insert(payload);
+  if (error) {
+    console.error(error);
+    return showToast('Gagal menyimpan promo');
+  }
+  showToast('Promo tersimpan');
+  resetPromoForm();
+  await loadPromoTab();
+}
+
+async function onPromoClick(e) {
   const edit = e.target.closest('[data-edit]');
   const del = e.target.closest('[data-del]');
 
   if (edit) {
-    const v = prompt('Nominal baru (Rp):', edit.dataset.amount);
-    if (v === null) return;
-    const amount = parseMoney(v);
-    if (!amount) return showToast('Nominal tidak valid');
-    const { error } = await db.from('sales_entries').update({ amount }).eq('id', edit.dataset.edit);
-    if (error) return showToast('Gagal mengubah');
-    showToast('Nominal diubah');
-    loadSales();
+    const p = promos.find((x) => x.id === Number(edit.dataset.edit));
+    if (!p) return;
+    $('pr-id').value = p.id;
+    $('pr-name').value = p.product_name;
+    $('pr-start').value = p.start_date;
+    $('pr-end').value = p.end_date;
+    $('pr-target').value = p.target_qty || '';
+    $('pr-form-title').textContent = 'Edit produk promo';
+    $('pr-cancel').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   if (del) {
-    if (!confirm('Hapus data sales ini?')) return;
-    const { error } = await db.from('sales_entries').delete().eq('id', del.dataset.del);
-    if (error) return showToast('Gagal menghapus');
-    showToast('Data dihapus');
-    loadSales();
+    if (!confirm('Hapus produk promo ini?')) return;
+    const { error } = await db.from('promos').delete().eq('id', del.dataset.del);
+    if (error) {
+      showToast('Tidak bisa dihapus karena sudah ada penjualannya. Ubah tanggal berakhir saja.');
+      return;
+    }
+    showToast('Promo dihapus');
+    await loadPromoTab();
   }
 }
 
-init();
-/* ===== Koreksi data sales =====
-   Tempel di PALING BAWAH js/admin.js (setelah baris init();). Jangan hapus isi lama.
-   Fungsi loadSales dan onSalesClick di bawah ini menggantikan yang lama
-   (JavaScript memakai deklarasi yang paling bawah). */
-
-let salesRows = [];
-let editIsPromo = false;
-
-/* ---------- Tampilan tab Data Sales: filter nama dan tanggal ---------- */
-function enhanceSalesTab() {
-  if ($('s-person')) return;
-  const toolbar = $('s-month').closest('.toolbar');
-  toolbar.insertAdjacentHTML('beforeend', `
-    <div class="field">
-      <label for="s-person">Nama</label>
-      <select id="s-person"><option value="">Semua orang</option></select>
-    </div>
-    <div class="field">
-      <label for="s-day">Tanggal (opsional)</label>
-      <input type="date" id="s-day">
-    </div>
-    <button class="btn ghost" id="s-reset" type="button">Reset filter</button>`);
-  $('s-list').insertAdjacentHTML('beforebegin', '<p class="note" id="s-summary"></p>');
-
-  $('s-person').addEventListener('change', renderSalesList);
-  $('s-day').addEventListener('change', renderSalesList);
-  $('s-reset').addEventListener('click', () => {
-    $('s-person').value = '';
-    $('s-day').value = '';
-    renderSalesList();
-  });
+/* ======================= DATA SALES (KOREKSI) ======================= */
+function setSalesMode(mode) {
+  salesMode = mode;
+  $('s-mode-sales').classList.toggle('active', mode === 'sales');
+  $('s-mode-promo').classList.toggle('active', mode === 'promo');
+  loadSalesTab();
 }
 
 function fillSalesPersonSelect() {
   const sel = $('s-person');
-  if (!sel) return;
   const current = sel.value;
   const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
   sel.innerHTML = '<option value="">Semua orang</option>'
@@ -498,217 +550,199 @@ function fillSalesPersonSelect() {
   sel.value = current;
 }
 
-async function loadSales() {
+async function loadSalesTab() {
   const ym = $('s-month').value;
   if (!ym) return;
-  const { data, error } = await db.from('sales_entries').select('*')
-    .gte('sale_date', monthStart(ym)).lte('sale_date', monthEnd(ym))
-    .order('sale_date', { ascending: false }).order('id', { ascending: false })
-    .limit(1000);
-  if (error) {
-    console.error(error);
-    return showToast('Gagal memuat data sales');
+  const from = monthStart(ym);
+  const to = monthEnd(ym);
+  try {
+    salesRows = salesMode === 'sales'
+      ? await getSalesRange(from, to)
+      : await getPromoSalesRange(from, to);
+  } catch (e) {
+    console.error(e);
+    return showToast('Gagal memuat data');
   }
-  salesRows = data;
+  salesRows.sort((a, b) => b.sale_date.localeCompare(a.sale_date) || b.id - a.id);
   fillSalesPersonSelect();
   renderSalesList();
 }
 
 function renderSalesList() {
-  const personId = $('s-person') ? $('s-person').value : '';
-  const day = $('s-day') ? $('s-day').value : '';
+  const personId = $('s-person').value;
+  const day = $('s-day').value;
   const rows = salesRows.filter((r) =>
     (!personId || String(r.person_id) === personId) && (!day || r.sale_date === day)
   );
 
-  const total = rows.reduce((a, r) => a + Number(r.amount), 0);
-  const promo = rows.filter((r) => r.is_promo).reduce((a, r) => a + Number(r.amount), 0);
-  if ($('s-summary')) {
-    $('s-summary').textContent = rows.length
-      ? `${rows.length} data · Total ${rupiah(total)} (reguler ${rupiah(total - promo)} · promo ${rupiah(promo)})`
-      : '';
-  }
-
   if (!rows.length) {
+    $('s-summary').textContent = '';
     $('s-list').innerHTML = '<div class="empty">Tidak ada data untuk filter ini.</div>';
     return;
   }
 
   const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
+  const promoName = Object.fromEntries(promos.map((p) => [p.id, p.product_name]));
   const fmtTime = (iso) => new Date(iso).toLocaleString('id-ID', {
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
   });
+  const actions = (r) => `
+    <div class="actions">
+      <button class="btn ghost small" data-edit="${r.id}">Koreksi</button>
+      <button class="btn ghost small" data-del="${r.id}">Hapus</button>
+    </div>`;
 
-  $('s-list').innerHTML = `
-    <table>
-      <thead>
-        <tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Produk</th><th class="num">Nominal</th><th>Diinput</th><th></th></tr>
-      </thead>
-      <tbody>
-        ${rows.map((r) => `
-          <tr>
-            <td>${fmtDate(r.sale_date)}</td>
-            <td>${escapeHtml(names[r.person_id] || '-')}</td>
-            <td>${r.is_promo ? '<span class="badge promo">Promo</span>' : '<span class="badge">Reguler</span>'}</td>
-            <td>${r.is_promo ? escapeHtml((r.product || '-') + (r.qty ? ' × ' + r.qty : '')) : '-'}</td>
-            <td class="num">${rupiah(r.amount)}</td>
-            <td class="muted">${r.created_at ? fmtTime(r.created_at) : '-'}</td>
-            <td>
-              <div class="actions">
-                <button class="btn ghost small" data-edit="${r.id}">Koreksi</button>
-                <button class="btn ghost small" data-del="${r.id}">Hapus</button>
-              </div>
-            </td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+  if (salesMode === 'sales') {
+    const total = rows.reduce((a, r) => a + Number(r.amount), 0);
+    $('s-summary').textContent = `${rows.length} data · Total ${rupiah(total)}`;
+    $('s-list').innerHTML = `
+      <table>
+        <thead><tr><th>Tanggal</th><th>Nama</th><th class="num">Nominal</th><th>Diinput</th><th></th></tr></thead>
+        <tbody>
+          ${rows.map((r) => `
+            <tr>
+              <td>${fmtDate(r.sale_date)}</td>
+              <td>${escapeHtml(names[r.person_id] || '-')}</td>
+              <td class="num">${rupiah(r.amount)}</td>
+              <td class="muted">${r.created_at ? fmtTime(r.created_at) : '-'}</td>
+              <td>${actions(r)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } else {
+    const qty = rows.reduce((a, r) => a + Number(r.qty), 0);
+    $('s-summary').textContent = `${rows.length} data · Total ${formatNumber(qty)} pcs`;
+    $('s-list').innerHTML = `
+      <table>
+        <thead><tr><th>Tanggal</th><th>Nama</th><th>Produk promo</th><th class="num">Qty</th><th>Diinput</th><th></th></tr></thead>
+        <tbody>
+          ${rows.map((r) => `
+            <tr>
+              <td>${fmtDate(r.sale_date)}</td>
+              <td>${escapeHtml(names[r.person_id] || '-')}</td>
+              <td>${escapeHtml(promoName[r.promo_id] || '-')}</td>
+              <td class="num">${formatNumber(r.qty)}</td>
+              <td class="muted">${r.created_at ? fmtTime(r.created_at) : '-'}</td>
+              <td>${actions(r)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+}
+
+function personOptions() {
+  return [...people].sort((a, b) => a.name.localeCompare(b.name))
+    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+}
+
+const metaText = (r) => (r.created_at
+  ? 'Diinput pada ' + new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+  : '');
+
+function openSalesEditor(id) {
+  const r = salesRows.find((x) => String(x.id) === String(id));
+  if (!r) return;
+  $('es-person').innerHTML = personOptions();
+  $('es-id').value = r.id;
+  $('es-date').value = r.sale_date;
+  $('es-person').value = r.person_id;
+  $('es-amount').value = formatNumber(r.amount);
+  $('es-meta').textContent = metaText(r);
+  $('modal-sales').classList.remove('hidden');
+}
+
+function openPromoEditor(id) {
+  const r = salesRows.find((x) => String(x.id) === String(id));
+  if (!r) return;
+  $('ep-person').innerHTML = personOptions();
+  $('ep-promo').innerHTML = promos.map((p) =>
+    `<option value="${p.id}">${escapeHtml(p.product_name)} (${fmtDate(p.start_date)} - ${fmtDate(p.end_date)})</option>`
+  ).join('');
+  $('ep-id').value = r.id;
+  $('ep-date').value = r.sale_date;
+  $('ep-person').value = r.person_id;
+  $('ep-promo').value = r.promo_id;
+  $('ep-qty').value = r.qty;
+  $('ep-meta').textContent = metaText(r);
+  $('modal-promo').classList.remove('hidden');
+}
+
+function closeModals() {
+  $('modal-sales').classList.add('hidden');
+  $('modal-promo').classList.add('hidden');
 }
 
 async function onSalesClick(e) {
   const edit = e.target.closest('[data-edit]');
   const del = e.target.closest('[data-del]');
 
-  if (edit) openSalesEditor(edit.dataset.edit);
+  if (edit) {
+    if (salesMode === 'sales') openSalesEditor(edit.dataset.edit);
+    else openPromoEditor(edit.dataset.edit);
+  }
 
   if (del) {
-    if (!confirm('Hapus data sales ini? Tindakan ini tidak bisa dibatalkan.')) return;
-    const { data, error } = await db.from('sales_entries').delete().eq('id', del.dataset.del).select();
+    if (!confirm('Hapus data ini? Tindakan ini tidak bisa dibatalkan.')) return;
+    const table = salesMode === 'sales' ? 'sales_entries' : 'promo_sales';
+    const { data, error } = await db.from(table).delete().eq('id', del.dataset.del).select();
     if (error || !data || !data.length) {
       console.error(error);
       return showToast('Gagal menghapus. Coba login ulang.');
     }
     showToast('Data dihapus');
-    loadSales();
+    loadSalesTab();
+    if (salesMode === 'promo') loadPromoTab();
   }
-}
-
-/* ---------- Form koreksi (popup) ---------- */
-function ensureSalesModal() {
-  if ($('sales-modal')) return;
-  document.body.insertAdjacentHTML('beforeend', `
-    <div class="modal hidden" id="sales-modal" role="dialog" aria-modal="true" aria-labelledby="sm-title">
-      <div class="modal-box">
-        <h2 id="sm-title">Koreksi data sales</h2>
-        <p class="note" id="sm-meta"></p>
-        <form id="sales-edit-form">
-          <input type="hidden" id="sm-id">
-          <div class="row">
-            <div class="field">
-              <label for="sm-date">Tanggal</label>
-              <input type="date" id="sm-date" required>
-            </div>
-            <div class="field">
-              <label for="sm-person">Nama</label>
-              <select id="sm-person" required></select>
-            </div>
-          </div>
-          <div class="field">
-            <label>Jenis penjualan</label>
-            <div class="seg">
-              <button type="button" id="sm-reg">Reguler</button>
-              <button type="button" id="sm-promo">Promo</button>
-            </div>
-          </div>
-          <div id="sm-promo-fields" class="hidden">
-            <div class="row">
-              <div class="field">
-                <label for="sm-product">Produk</label>
-                <input id="sm-product">
-              </div>
-              <div class="field">
-                <label for="sm-qty">Jumlah unit</label>
-                <input id="sm-qty" type="number" min="1" inputmode="numeric">
-              </div>
-            </div>
-          </div>
-          <div class="field">
-            <label for="sm-amount">Total transaksi (Rp)</label>
-            <input id="sm-amount" inputmode="numeric" required>
-          </div>
-          <div class="actions">
-            <button class="btn ghost" type="button" id="sm-cancel">Batal</button>
-            <button class="btn" type="submit" id="sm-save">Simpan koreksi</button>
-          </div>
-        </form>
-      </div>
-    </div>`);
-
-  bindMoneyInput($('sm-amount'));
-  $('sm-reg').addEventListener('click', () => setEditType(false));
-  $('sm-promo').addEventListener('click', () => setEditType(true));
-  $('sm-cancel').addEventListener('click', closeSalesModal);
-  $('sales-modal').addEventListener('click', (ev) => {
-    if (ev.target.id === 'sales-modal') closeSalesModal();
-  });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') closeSalesModal();
-  });
-  $('sales-edit-form').addEventListener('submit', saveSalesEdit);
-}
-
-function setEditType(promo) {
-  editIsPromo = promo;
-  $('sm-reg').classList.toggle('active', !promo);
-  $('sm-promo').classList.toggle('active', promo);
-  $('sm-promo').classList.toggle('promo', promo);
-  $('sm-promo-fields').classList.toggle('hidden', !promo);
-}
-
-function openSalesEditor(id) {
-  const r = salesRows.find((x) => String(x.id) === String(id));
-  if (!r) return;
-  ensureSalesModal();
-
-  const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
-  $('sm-person').innerHTML = sorted.map((p) =>
-    `<option value="${p.id}">${escapeHtml(p.name)}</option>`
-  ).join('');
-
-  $('sm-id').value = r.id;
-  $('sm-date').value = r.sale_date;
-  $('sm-person').value = r.person_id;
-  $('sm-amount').value = formatNumber(r.amount);
-  $('sm-product').value = r.product || '';
-  $('sm-qty').value = r.qty || '';
-  setEditType(!!r.is_promo);
-
-  $('sm-meta').textContent = r.created_at
-    ? 'Diinput pada ' + new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-    : '';
-  $('sales-modal').classList.remove('hidden');
-}
-
-function closeSalesModal() {
-  const m = $('sales-modal');
-  if (m) m.classList.add('hidden');
 }
 
 async function saveSalesEdit(e) {
   e.preventDefault();
-  const amount = parseMoney($('sm-amount').value);
+  const amount = parseMoney($('es-amount').value);
   if (!amount) return showToast('Isi total transaksi');
 
   const payload = {
-    sale_date: $('sm-date').value,
-    person_id: Number($('sm-person').value),
+    sale_date: $('es-date').value,
+    person_id: Number($('es-person').value),
     amount,
-    is_promo: editIsPromo,
-    product: editIsPromo ? ($('sm-product').value.trim() || null) : null,
-    qty: editIsPromo ? (Number($('sm-qty').value) || null) : null,
   };
-
-  $('sm-save').disabled = true;
+  $('es-save').disabled = true;
   const { data, error } = await db.from('sales_entries')
-    .update(payload).eq('id', $('sm-id').value).select();
-  $('sm-save').disabled = false;
+    .update(payload).eq('id', $('es-id').value).select();
+  $('es-save').disabled = false;
 
   if (error || !data || !data.length) {
     console.error(error);
     return showToast('Gagal menyimpan. Coba login ulang.');
   }
-  closeSalesModal();
+  closeModals();
   showToast('Koreksi tersimpan');
-  loadSales();
+  loadSalesTab();
 }
 
-enhanceSalesTab();
+async function savePromoEdit(e) {
+  e.preventDefault();
+  const qty = Math.floor(Number($('ep-qty').value));
+  if (!qty || qty < 1) return showToast('Isi quantity');
+
+  const payload = {
+    sale_date: $('ep-date').value,
+    person_id: Number($('ep-person').value),
+    promo_id: Number($('ep-promo').value),
+    qty,
+  };
+  $('ep-save').disabled = true;
+  const { data, error } = await db.from('promo_sales')
+    .update(payload).eq('id', $('ep-id').value).select();
+  $('ep-save').disabled = false;
+
+  if (error || !data || !data.length) {
+    console.error(error);
+    return showToast('Gagal menyimpan. Coba login ulang.');
+  }
+  closeModals();
+  showToast('Koreksi tersimpan');
+  loadSalesTab();
+  loadPromoTab();
+}
+
+init();
