@@ -254,3 +254,47 @@ img, svg { max-width: 100%; }
   .container { padding: 16px 12px 56px; }
   .card { padding: 14px; }
 }
+/* ===== Navbar ikon: tempel di PALING BAWAH css/style.css (paling akhir) ===== */
+body { padding-bottom: 104px; } /* ruang supaya konten tidak tertutup navbar */
+
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  width: min(440px, calc(100vw - 24px));
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 8px 30px rgba(14, 59, 59, 0.14);
+}
+
+.bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 4px 7px;
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  transition: background 0.2s, color 0.2s;
+}
+.bottom-nav a:hover { background: var(--soft); color: var(--text); }
+.bottom-nav a.active { background: var(--teal-dark); color: #fff; }
+.bottom-nav .ico { display: flex; }
+
+/* Notifikasi naik sedikit agar tidak menimpa navbar */
+#toast { bottom: 104px; }
+
+/* Header atas hanya nama aplikasi */
+.header-inner { justify-content: flex-start; }
