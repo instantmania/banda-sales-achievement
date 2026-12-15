@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Input Sales | BANDA SALES ACHIEVEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+
+  <main class="container">
+    <div class="narrow">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Input Sales</h1>
+          <p class="page-sub">Pilih nama, lalu isi total transaksi. Salah input? Hubungi admin.</p>
+        </div>
+      </div>
+
+      <form id="sales-form" class="card">
+        <div class="field">
+          <label for="date">Tanggal</label>
+          <input type="date" id="date" required>
+        </div>
+
+        <div class="field">
+          <label for="person">Nama</label>
+          <select id="person" required></select>
+        </div>
+
+        <div class="field">
+          <label>Jenis penjualan</label>
+          <div class="seg">
+            <button type="button" id="t-reg" class="active">Reguler</button>
+            <button type="button" id="t-promo">Promo</button>
+          </div>
+        </div>
+
+        <div id="promo-fields" class="hidden">
+          <div class="row">
+            <div class="field">
+              <label for="product">Produk</label>
+              <input id="product" placeholder="mis. Produk ABC">
+            </div>
+            <div class="field">
+              <label for="qty">Jumlah unit</label>
+              <input id="qty" type="number" min="1" inputmode="numeric">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="amount">Total transaksi (Rp)</label>
+          <input id="amount" inputmode="numeric" placeholder="0" required>
+        </div>
+
+        <button class="btn block" id="submit" type="submit">Simpan Sales</button>
+      </form>
+
+      <div class="card section">
+        <h2 id="list-title">Input pada tanggal ini</h2>
+        <div class="table-wrap" id="list"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/input.js"></script>
+</body>
+</html>
