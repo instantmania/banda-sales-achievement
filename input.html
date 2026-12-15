@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Input Sales | BANDA SALES ACHIEVEMENT</title>
+  <title>Input | BANDA SALES ACHIEVEMENT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,8 +16,8 @@
     <div class="narrow">
       <div class="page-head">
         <div>
-          <h1 class="page-title">Input Sales</h1>
-          <p class="page-sub">Pilih nama, lalu isi total transaksi. Salah input? Hubungi admin.</p>
+          <h1 class="page-title">Input</h1>
+          <p class="page-sub">Pilih nama, lalu isi penjualan atau quantity promo. Salah input? Hubungi admin.</p>
         </div>
       </div>
 
@@ -33,32 +33,33 @@
         </div>
 
         <div class="field">
-          <label>Jenis penjualan</label>
+          <label>Jenis input</label>
           <div class="seg">
-            <button type="button" id="t-reg" class="active">Reguler</button>
+            <button type="button" id="t-sales" class="active">Penjualan</button>
             <button type="button" id="t-promo">Promo</button>
           </div>
         </div>
 
-        <div id="promo-fields" class="hidden">
-          <div class="row">
-            <div class="field">
-              <label for="product">Produk</label>
-              <input id="product" placeholder="mis. Produk ABC">
-            </div>
-            <div class="field">
-              <label for="qty">Jumlah unit</label>
-              <input id="qty" type="number" min="1" inputmode="numeric">
-            </div>
+        <div id="sales-fields">
+          <div class="field">
+            <label for="amount">Total transaksi (Rp)</label>
+            <input id="amount" inputmode="numeric" placeholder="0">
           </div>
         </div>
 
-        <div class="field">
-          <label for="amount">Total transaksi (Rp)</label>
-          <input id="amount" inputmode="numeric" placeholder="0" required>
+        <div id="promo-fields" class="hidden">
+          <div class="field">
+            <label for="promo">Produk promo</label>
+            <select id="promo"></select>
+          </div>
+          <div class="field">
+            <label for="qty">Quantity</label>
+            <input id="qty" type="number" min="1" inputmode="numeric" placeholder="0">
+          </div>
+          <p class="note" id="promo-note"></p>
         </div>
 
-        <button class="btn block" id="submit" type="submit">Simpan Sales</button>
+        <button class="btn block" id="submit" type="submit">Simpan</button>
       </form>
 
       <div class="card section">
