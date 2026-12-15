@@ -126,3 +126,50 @@ function splitHTML(reg, promo) {
   const rp = (reg / t) * 100;
   return `<div class="split"><div class="reg" style="width:${rp}%"></div><div class="promo" style="width:${100 - rp}%"></div></div>`;
 }
+
+/* ===== Navbar ikon:=====
+   Fungsi renderNav di bawah ini menggantikan renderNav yang lama
+   (JavaScript memakai deklarasi yang paling bawah). */
+function renderNav(active) {
+  const ico = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+  const links = [
+    {
+      key: 'dashboard', href: 'index.html', label: 'Dashboard',
+      icon: ico('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
+    },
+    {
+      key: 'input', href: 'input.html', label: 'Input',
+      icon: ico('<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8"/><path d="M12 8v8"/>'),
+    },
+    {
+      key: 'history', href: 'history.html', label: 'History',
+      icon: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>'),
+    },
+    {
+      key: 'admin', href: 'admin.html', label: 'Admin',
+      icon: ico('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5L12 2.5z"/><path d="m9 12 2 2 4-4"/>'),
+    },
+  ];
+
+  // Header atas hanya berisi nama (tanpa menu)
+  document.getElementById('nav').innerHTML = `
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
+    </div>`;
+
+  // Navbar ikon di bawah
+  let bn = document.getElementById('bottom-nav');
+  if (!bn) {
+    bn = document.createElement('nav');
+    bn.id = 'bottom-nav';
+    bn.className = 'bottom-nav';
+    bn.setAttribute('aria-label', 'Menu utama');
+    document.body.appendChild(bn);
+  }
+  bn.innerHTML = links.map((l) => `
+    <a href="${l.href}" class="${l.key === active ? 'active' : ''}" ${l.key === active ? 'aria-current="page"' : ''}>
+      <span class="ico">${l.icon}</span>
+      <span class="lbl">${l.label}</span>
+    </a>`).join('');
+}
