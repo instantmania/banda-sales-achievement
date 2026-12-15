@@ -296,5 +296,21 @@ body { padding-bottom: 104px; } /* ruang supaya konten tidak tertutup navbar */
 /* Notifikasi naik sedikit agar tidak menimpa navbar */
 #toast { bottom: 104px; }
 
+/* ===== Popup koreksi: tempel di PALING BAWAH css/style.css ===== */
+.modal {
+  position: fixed; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  background: rgba(14, 59, 59, 0.45);
+  backdrop-filter: blur(2px);
+}
+.modal-box {
+  width: 100%; max-width: 480px;
+  max-height: calc(100vh - 32px); overflow-y: auto;
+  background: #fff; border-radius: var(--radius);
+  padding: 22px; box-shadow: 0 20px 60px rgba(14, 59, 59, 0.25);
+}
+.modal-box h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+.modal-box .actions { margin-top: 8px; }
 /* Header atas hanya nama aplikasi */
 .header-inner { justify-content: flex-start; }
