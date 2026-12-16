@@ -18,6 +18,7 @@ async function load() {
 
   try {
     const login = !!(await getRole()); // nominal hanya untuk yang login
+    $('d-account').style.display = login ? '' : 'none';
     const [positions, people, entries, promoSales, promos, targets] = await Promise.all([
       getPositions(),
       getPeople(),
