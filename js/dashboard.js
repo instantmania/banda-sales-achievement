@@ -94,21 +94,31 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
       </div>
     </div>`;
 
-  /* Promo aktif */
+  /* Promo aktif (satu card berisi semua produk) */
   $('promo-section').classList.toggle('hidden', !activePromos.length);
-  $('promos').innerHTML = activePromos.map((p) => {
-    const sold = promoTotals[p.id] || 0;
-    const left = diffDays(date, p.end_date);
-    const pp = pct(sold, p.target_qty || 0);
-    return `
-      <div class="card">
-        <div class="label">Promo · sisa ${left} hari</div>
-        <div class="stat" style="font-size: 20px">${escapeHtml(p.product_name)}</div>
-        <div class="stat-sub">Berlaku s/d ${fmtDate(p.end_date)}</div>
-        <div class="stat" style="font-size: 22px">${formatNumber(sold)} <span class="muted" style="font-size: 14px; font-weight: 500">${p.target_qty ? 'dari ' + formatNumber(p.target_qty) + ' pcs' : 'pcs terjual'}</span></div>
-        ${p.target_qty ? `<div class="progress"><span style="width:${Math.min(pp, 100)}%"></span></div><div class="stat-sub">${fmtPct(pp)} dari target</div>` : ''}
-      </div>`;
-  }).join('');
+  $('promos').innerHTML = activePromos.length ? `
+    <table>
+      <thead>
+        <tr><th>Produk promo</th><th>Berlaku s/d</th><th class="num">Terjual</th><th class="num">Target</th><th>Capaian</th></tr>
+      </thead>
+      <tbody>
+        ${activePromos.map((p) => {
+          const sold = promoTotals[p.id] || 0;
+          const left = diffDays(date, p.end_date);
+          const pp = pct(sold, p.target_qty || 0);
+          return `
+            <tr>
+              <td>${escapeHtml(p.product_name)}</td>
+              <td>${fmtDate(p.end_date)} <span class="muted">(sisa ${left} hari)</span></td>
+              <td class="num">${formatNumber(sold)} pcs</td>
+              <td class="num">${p.target_qty ? formatNumber(p.target_qty) + ' pcs' : '-'}</td>
+              <td class="cell-bar">${p.target_qty
+                ? `<div class="pct-text">${fmtPct(pp)}</div>${barHTML(pp)}`
+                : '<span class="muted">-</span>'}</td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>` : '';
 
   /* Per posisi */
   const posCards = positions.map((pos) => {
