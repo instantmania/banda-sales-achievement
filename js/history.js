@@ -4,6 +4,7 @@ let promos = [];
 let sales = [];
 let psales = [];
 let targets = {}; // { "2026-12": 12000000 }
+let showTarget = false; // nominal target hanya untuk yang login
 
 async function init() {
   renderNav('history');
@@ -35,6 +36,8 @@ async function init() {
   // Bisa dibuka langsung untuk satu orang: history.html?person=ID
   const wanted = new URLSearchParams(location.search).get('person');
   if (wanted && people.some((p) => String(p.id) === wanted)) $('h-person').value = wanted;
+
+  showTarget = !!(await getRole());
 
   $('h-person').addEventListener('change', loadPerson);
   $('h-month').addEventListener('change', renderMonth);
@@ -111,7 +114,7 @@ function renderMonths() {
   $('h-months').innerHTML = `
     <table>
       <thead>
-        <tr><th>Bulan</th><th class="num">Total sales</th><th class="num">Target</th><th>Capaian</th><th class="num">Qty promo</th></tr>
+        <tr><th>Bulan</th><th class="num">Total sales</th>${showTarget ? '<th class="num">Target</th>' : ''}<th>Realisasi</th><th class="num">Qty promo</th></tr>
       </thead>
       <tbody>
         ${months.map((ym) => {
@@ -122,7 +125,7 @@ function renderMonths() {
             <tr class="clickable" data-ym="${ym}">
               <td>${monthLabel(ym)}</td>
               <td class="num">${rupiah(a.total)}</td>
-              <td class="num">${t ? rupiah(t) : '-'}</td>
+              ${showTarget ? `<td class="num">${t ? rupiah(t) : '-'}</td>` : ''}
               <td class="cell-bar"><div class="pct-text">${t ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
               <td class="num">${a.qty ? formatNumber(a.qty) + ' pcs' : '-'}</td>
             </tr>`;
@@ -144,10 +147,10 @@ function renderMonth() {
     <div class="card accent">
       <div class="label">Total sales · ${monthLabel(ym)}</div>
       <div class="stat">${rupiah(a.total)}</div>
-      <div class="stat-sub">${t ? 'Target ' + rupiah(t) : 'Target belum ditetapkan'}</div>
+      <div class="stat-sub">${showTarget ? (t ? 'Target ' + rupiah(t) : 'Target belum ditetapkan') : 'Total penjualan bulan ini'}</div>
     </div>
     <div class="card">
-      <div class="label">Capaian target</div>
+      <div class="label">Realisasi target</div>
       <div class="stat">${t ? fmtPct(p) : '-'}</div>
       <div class="progress"><span style="width:${Math.min(p, 100)}%"></span></div>
     </div>
