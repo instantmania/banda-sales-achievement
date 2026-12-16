@@ -113,6 +113,12 @@ async function loadList() {
   const date = $('date').value;
   $('list-title').textContent = 'Input ' + dateLabel(date);
 
+  // Daftar input hanya untuk akun yang login
+  if (!(await getRole())) {
+    $('list').innerHTML = '<div class="empty">Daftar input hanya bisa dilihat oleh admin. Data yang kamu simpan tetap masuk.</div>';
+    return;
+  }
+
   const [s, p] = await Promise.all([
     db.from('sales_entries').select('*').eq('sale_date', date),
     db.from('promo_sales').select('*').eq('sale_date', date),
