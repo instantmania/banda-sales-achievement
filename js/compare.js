@@ -60,9 +60,11 @@ async function load() {
   const from = bks[0].start;
   const to = bks[bks.length - 1].end;
 
-  let positions, people, entries;
+  let positions, people, entries, targets = [], login;
   try {
-    [positions, people, entries] = await Promise.all([getPositions(), getPeople(), getSalesRange(from, to)]);
+    login = !!(await getRole());
+    [positions, people, entries] = await Promise.all([getPositions(), getPeople(), loadSales(login, from, to)]);
+    if (!login) targets = await loadTargets(false);
   } catch (e) {
     console.error(e);
     showToast('Gagal memuat data');
@@ -87,33 +89,53 @@ async function load() {
   const prevFull = sumRange(entries, prev.start, prev.end);
   const mName = MODES[mode];
 
+  // Target untuk rentang tanggal (target bulanan dibagi rata per hari); ids kosong = semua orang
+  const targetFor = (a, b, ids) => {
+    let total = 0;
+    for (let d = a; d <= b; d = addDays(d, 1)) {
+      const ym = d.slice(0, 7);
+      targets.forEach((t) => {
+        if (t.month.startsWith(ym) && (!ids || ids.has(t.person_id))) total += Number(t.target) / daysInMonth(ym);
+      });
+    }
+    return total;
+  };
+  // Login: rupiah. Tanpa login: % realisasi terhadap target periode.
+  const value = (v, a, b, ids) => {
+    if (login) return rupiah(v);
+    const t = targetFor(a, b, ids);
+    return t ? fmtPct(pct(v, t)) : '-';
+  };
+
   /* Kartu ringkasan */
   $('c-cards').innerHTML = `
     <div class="card accent">
       <div class="label">${mName} dipilih</div>
-      <div class="stat">${rupiah(curTotal)}</div>
+      <div class="stat">${value(curTotal, cur.start, cur.end)}</div>
       <div class="stat-sub">${escapeHtml(cur.full)}${partial ? ' · berjalan, hari ke-' + elapsed + ' dari ' + len : ''}</div>
     </div>
     <div class="card">
       <div class="label">${mName} sebelumnya</div>
-      <div class="stat">${rupiah(prevFull)}</div>
-      <div class="stat-sub">${escapeHtml(prev.full)}${partial ? '<br>Setara ' + elapsed + ' hari pertama: ' + rupiah(prevTotal) : ''}</div>
+      <div class="stat">${value(prevFull, prev.start, prev.end)}</div>
+      <div class="stat-sub">${escapeHtml(prev.full)}${partial ? '<br>Setara ' + elapsed + ' hari pertama: ' + value(prevTotal, prev.start, prev.end) : ''}</div>
     </div>
     <div class="card">
       <div class="label">Perubahan${partial ? ' (setara)' : ''}</div>
       <div class="stat">${deltaHTML(curTotal, prevTotal)}</div>
-      <div class="stat-sub">${signedRp(curTotal - prevTotal)} dibanding ${mName.toLowerCase()} sebelumnya</div>
+      <div class="stat-sub">${login ? signedRp(curTotal - prevTotal) + ' ' : ''}dibanding ${mName.toLowerCase()} sebelumnya</div>
     </div>`;
 
   /* Grafik */
   const vals = bks.map((b, i) => (i === last ? curTotal : sumRange(entries, b.start, b.end)));
-  const max = Math.max(...vals, 1);
+  // Tinggi batang: rupiah (login) atau % realisasi (tanpa login)
+  const heights = login ? vals : bks.map((b, i) => pct(vals[i], targetFor(b.start, b.end)));
+  const max = Math.max(...heights) || 1;
   $('c-chart-title').textContent = `Tren ${bks.length} ${mName.toLowerCase()} terakhir`;
   $('c-chart').innerHTML = bks.map((b, i) => {
-    const h = Math.max(2, Math.round((vals[i] / max) * 120));
+    const h = Math.max(2, Math.round((heights[i] / max) * 120));
     return `
-      <div class="col ${i === last ? 'current' : ''}" title="${escapeHtml(b.full)}: ${rupiah(vals[i])}">
-        <div class="val">${compactRp(vals[i])}</div>
+      <div class="col ${i === last ? 'current' : ''}" title="${escapeHtml(b.full)}: ${value(vals[i], b.start, b.end)}">
+        <div class="val">${login ? compactRp(vals[i]) : value(vals[i], b.start, b.end)}</div>
         <div class="bar-v" style="height:${h}px"></div>
         <div class="lbl">${escapeHtml(b.label)}</div>
       </div>`;
@@ -123,7 +145,7 @@ async function load() {
   const peopleMap = Object.fromEntries(people.map((p) => [p.id, p]));
   const personRows = people.map((p) => {
     const mine = entries.filter((e) => e.person_id === p.id);
-    return { person: p, cur: sumRange(mine, cur.start, curEnd), prev: sumRange(mine, prev.start, prevEnd) };
+    return { person: p, ids: new Set([p.id]), cur: sumRange(mine, cur.start, curEnd), prev: sumRange(mine, prev.start, prevEnd) };
   }).filter((r) => r.cur || r.prev).sort((a, b) => b.cur - a.cur || a.person.name.localeCompare(b.person.name));
 
   const prevHead = `Sebelumnya${partial ? ' (setara)' : ''}`;
@@ -132,7 +154,7 @@ async function load() {
   const posRows = positions.map((pos) => {
     const ids = new Set(people.filter((p) => p.position_id === pos.id).map((p) => p.id));
     const mine = entries.filter((e) => ids.has(e.person_id));
-    return { pos, cur: sumRange(mine, cur.start, curEnd), prev: sumRange(mine, prev.start, prevEnd) };
+    return { pos, ids, cur: sumRange(mine, cur.start, curEnd), prev: sumRange(mine, prev.start, prevEnd) };
   }).filter((r) => r.cur || r.prev);
 
   $('c-pos').innerHTML = posRows.length ? `
@@ -142,8 +164,8 @@ async function load() {
         ${posRows.map((r) => `
           <tr>
             <td>${escapeHtml(r.pos.name)}</td>
-            <td class="num">${rupiah(r.cur)}</td>
-            <td class="num">${rupiah(r.prev)}</td>
+            <td class="num">${value(r.cur, cur.start, cur.end, r.ids)}</td>
+            <td class="num">${value(r.prev, prev.start, prev.end, r.ids)}</td>
             <td>${deltaHTML(r.cur, r.prev)}</td>
             <td class="cell-bar"><div class="pct-text">${fmtPct(pct(r.cur, curTotal))}</div>${barHTML(pct(r.cur, curTotal))}</td>
           </tr>`).join('')}
@@ -163,8 +185,8 @@ async function load() {
               <td><span class="rank ${i < 3 && r.cur ? 'top' : ''}">${i + 1}</span></td>
               <td><div class="who">${avatarHTML(r.person.name, 'sm')}<a href="history.html?person=${r.person.id}">${escapeHtml(r.person.name)}</a></div></td>
               <td><span class="badge">${escapeHtml(pos ? pos.name : '-')}</span></td>
-              <td class="num">${rupiah(r.cur)}</td>
-              <td class="num">${rupiah(r.prev)}</td>
+              <td class="num">${value(r.cur, cur.start, cur.end, r.ids)}</td>
+              <td class="num">${value(r.prev, prev.start, prev.end, r.ids)}</td>
               <td>${deltaHTML(r.cur, r.prev)}</td>
               <td class="cell-bar"><div class="pct-text">${fmtPct(pct(r.cur, curTotal))}</div>${barHTML(pct(r.cur, curTotal))}</td>
             </tr>`;
