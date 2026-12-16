@@ -161,8 +161,19 @@ function renderNav(active) {
   bn.innerHTML = links.map((l) => `
     <a href="${l.href}" class="${l.key === active ? 'active' : ''}" ${l.key === active ? 'aria-current="page"' : ''}>
       <span class="ico">${l.icon}</span>
-      <span class="lbl">${l.label}</span>
+      <span class="lbl" data-nav="${l.key}">${l.label}</span>
     </a>`).join('');
+
+  // Setelah login, label "Admin" diganti nama akun
+  db.auth.getSession().then(({ data }) => {
+    const u = data.session && data.session.user;
+    if (u) setNavName((u.user_metadata && u.user_metadata.name) || u.email.split('@')[0]);
+  });
+}
+
+function setNavName(name) {
+  const el = document.querySelector('[data-nav="admin"]');
+  if (el) el.textContent = name;
 }
 
 /* ---------- Notifikasi & input nominal ---------- */
