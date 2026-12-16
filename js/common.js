@@ -239,3 +239,19 @@ function promoStatus(p, date = todayISO()) {
   if (date > p.end_date) return 'berakhir';
   return 'aktif';
 }
+
+/* ---------- Peran akun (admin / deploy) ----------
+   null = pengunjung biasa (belum login).
+   Akun yang login tapi belum punya catatan peran dianggap admin. */
+async function getRole() {
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session) return null;
+    const { data: row, error } = await db.from('staff_roles').select('role')
+      .eq('user_id', data.session.user.id).maybeSingle();
+    if (error || !row) return 'admin';
+    return row.role;
+  } catch (e) {
+    return null;
+  }
+}
