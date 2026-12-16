@@ -17,6 +17,7 @@ async function load() {
   const me = monthEnd(ym);
 
   try {
+    const showTarget = !!(await getRole()); // nominal target hanya untuk yang login
     const [positions, people, entries, promoSales, promos, tg] = await Promise.all([
       getPositions(),
       getPeople(),
@@ -37,14 +38,14 @@ async function load() {
       rows.forEach((r) => { promoTotals[r.promo_id] = (promoTotals[r.promo_id] || 0) + Number(r.qty); });
     }
 
-    render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets: tg.data });
+    render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets: tg.data, showTarget });
   } catch (e) {
     console.error(e);
     showToast('Gagal memuat dashboard');
   }
 }
 
-function render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets }) {
+function render({ date, ym, positions, people, entries, promoSales, activePromos, promoTotals, targets, showTarget }) {
   const nDays = daysInMonth(ym);
   const peopleMap = Object.fromEntries(people.map((p) => [p.id, p]));
 
@@ -99,7 +100,7 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
   $('promos').innerHTML = activePromos.length ? `
     <table>
       <thead>
-        <tr><th>Produk promo</th><th>Berlaku s/d</th><th class="num">Terjual</th><th class="num">Target</th><th>Capaian</th></tr>
+        <tr><th>Produk promo</th><th>Berlaku s/d</th><th class="num">Terjual</th><th class="num">Target</th><th>Realisasi</th></tr>
       </thead>
       <tbody>
         ${activePromos.map((p) => {
@@ -144,7 +145,7 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
     $('ranking').innerHTML = `
       <table>
         <thead>
-          <tr><th>#</th><th>Nama</th><th class="num">Sales bulan ini</th><th class="num">Target</th><th>Capaian</th></tr>
+          <tr><th>#</th><th>Nama</th><th class="num">Sales bulan ini</th>${showTarget ? '<th class="num">Target</th>' : ''}<th>Realisasi</th></tr>
         </thead>
         <tbody>
           ${list.map((s, i) => {
@@ -161,7 +162,7 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
                   </div>
                 </td>
                 <td class="num">${rupiah(s.month)}</td>
-                <td class="num">${s.target ? rupiah(s.target) : '-'}</td>
+                ${showTarget ? `<td class="num">${s.target ? rupiah(s.target) : '-'}</td>` : ''}
                 <td class="cell-bar"><div class="pct-text">${s.target ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
               </tr>`;
           }).join('')}
@@ -179,7 +180,7 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
       <table>
         <thead>
           <tr>
-            <th>Nama</th><th class="num">Sales hari ini</th><th class="num">Target harian</th>
+            <th>Nama</th><th class="num">Sales hari ini</th>${showTarget ? '<th class="num">Target harian</th>' : ''}
             <th>% target harian</th><th class="num">Qty promo</th>
           </tr>
         </thead>
@@ -191,7 +192,7 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
               <tr>
                 <td><div class="who">${avatarHTML(s.person.name, 'sm')}<span>${escapeHtml(s.person.name)}</span></div></td>
                 <td class="num">${rupiah(s.day)}</td>
-                <td class="num">${dt ? rupiah(dt) : '-'}</td>
+                ${showTarget ? `<td class="num">${dt ? rupiah(dt) : '-'}</td>` : ''}
                 <td class="cell-bar"><div class="pct-text">${dt ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
                 <td class="num">${s.dayPromo ? formatNumber(s.dayPromo) + ' pcs' : '-'}</td>
               </tr>`;
