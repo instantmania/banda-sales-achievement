@@ -123,6 +123,8 @@ async function gatherExportData(from, to) {
   Object.values(stats).forEach((st) => {
     st.target = periodTarget(st.person.id, from, to, tmap);
     st.pct = pct(st.total, st.target);
+    // Target harian rata-rata pada periode (target bulanan / jumlah hari)
+    st.dailyTarget = Math.round(st.target / (diffDays(from, to) + 1));
   });
 
   // Peringkat berdasarkan total sales pada periode
@@ -220,7 +222,7 @@ function buildXlsx(data, opts, sel) {
   ]), 'Info');
 
   if (opts.ringkasan) {
-    const rows = [['Nama', 'Posisi', 'Total Sales', 'Target Periode', 'Capaian', 'Peringkat Sales', 'Qty Promo']];
+    const rows = [['Nama', 'Posisi', 'Total Sales', 'Target Periode', 'Realisasi', 'Peringkat Sales', 'Qty Promo']];
     sel.forEach((st) => rows.push([
       st.person.name, st.position ? st.position.name : '-', st.total, st.target,
       st.target ? st.total / st.target : '', st.rank || '', st.promoQty,
@@ -314,6 +316,10 @@ function blobToSquareJPEG(blob) {
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, size, size);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip(); // foto dipotong bulat
       const s = Math.min(img.width, img.height);
       ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
       URL.revokeObjectURL(url);
@@ -382,18 +388,19 @@ function pdfReport(doc, data, opts, sel, periode) {
   };
 
   if (opts.ringkasan) {
-    title('Ringkasan capaian vs target');
+    title('Ringkasan realisasi vs target');
     const body = sel.map((st) => [
-      st.person.name, st.position ? st.position.name : '-', formatNumber(st.total), formatNumber(st.target),
+      st.person.name, st.position ? st.position.name : '-', formatNumber(st.total), formatNumber(st.dailyTarget),
       st.target ? fmtPct(st.pct) : '-', st.rank ? '#' + st.rank : '-', formatNumber(st.promoQty),
     ]);
     const sumT = sel.reduce((a, s) => a + s.total, 0);
     const sumTg = sel.reduce((a, s) => a + s.target, 0);
+    const sumDaily = sel.reduce((a, s) => a + s.dailyTarget, 0);
     doc.autoTable({
       ...base, startY: y,
-      head: [['Nama', 'Posisi', 'Total Sales (Rp)', 'Target Periode (Rp)', 'Capaian', 'Peringkat', 'Qty Promo']],
+      head: [['Nama', 'Posisi', 'Total Sales (Rp)', 'Target Harian (Rp)', 'Realisasi', 'Peringkat', 'Qty Promo']],
       body,
-      foot: [['TOTAL', '', formatNumber(sumT), formatNumber(sumTg), sumTg ? fmtPct(pct(sumT, sumTg)) : '-', '', formatNumber(sel.reduce((a, s) => a + s.promoQty, 0))]],
+      foot: [['TOTAL', '', formatNumber(sumT), formatNumber(sumDaily), sumTg ? fmtPct(pct(sumT, sumTg)) : '-', '', formatNumber(sel.reduce((a, s) => a + s.promoQty, 0))]],
       ...alignCells([2, 3, 4, 6], [5]),
     });
     y = doc.lastAutoTable.finalY + 10;
@@ -489,6 +496,9 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
     const photo = await loadAvatarJPEG(st.person.name);
     if (photo) {
       doc.addImage(photo, 'JPEG', 14, 32, 34, 34);
+      doc.setDrawColor(...PDF_SAND);
+      doc.setLineWidth(0.8);
+      doc.circle(31, 49, 17, 'S'); // garis tepi lingkaran
     } else {
       doc.setFillColor(...PDF_SAND);
       doc.circle(31, 49, 17, 'F');
@@ -516,12 +526,12 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
       const gap = 4;
       const bw = (W - 28 - gap * 3) / 4;
       statBox(doc, 14, y, bw, 'Total sales', rupiah(st.total));
-      statBox(doc, 14 + (bw + gap), y, bw, 'Target periode', st.target ? rupiah(st.target) : '-');
-      statBox(doc, 14 + (bw + gap) * 2, y, bw, 'Capaian', st.target ? fmtPct(st.pct) : '-');
+      statBox(doc, 14 + (bw + gap), y, bw, 'Target harian', st.dailyTarget ? rupiah(st.dailyTarget) : '-');
+      statBox(doc, 14 + (bw + gap) * 2, y, bw, 'Realisasi', st.target ? fmtPct(st.pct) : '-');
       statBox(doc, 14 + (bw + gap) * 3, y, bw, 'Qty promo', `${formatNumber(st.promoQty)} pcs`);
       y += 28;
 
-      // Bar capaian
+      // Bar realisasi
       doc.setFillColor(...PDF_SAND);
       doc.roundedRect(14, y, W - 28, 3.5, 1.7, 1.7, 'F');
       if (st.target) {
