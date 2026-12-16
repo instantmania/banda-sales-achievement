@@ -159,7 +159,7 @@ async function load() {
 
   $('c-pos').innerHTML = posRows.length ? `
     <table>
-      <thead><tr><th>Posisi</th><th class="num">${mName} ini</th><th class="num">${prevHead}</th><th>Perubahan</th><th>Porsi</th></tr></thead>
+      <thead><tr><th>Posisi</th><th class="num">${mName} ini</th><th class="num">${prevHead}</th><th>Perubahan</th><th>Realisasi</th></tr></thead>
       <tbody>
         ${posRows.map((r) => `
           <tr>
