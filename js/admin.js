@@ -3,7 +3,9 @@ let people = [];
 let promos = [];
 let salesMode = 'sales'; // 'sales' | 'promo'
 let salesRows = [];
-const TABS = ['target', 'people', 'promo', 'sales', 'export'];
+const TABS = ['target', 'people', 'promo', 'sales', 'export', 'accounts'];
+let myRole = null; // 'deploy' | 'admin'
+let myId = null;
 
 async function init() {
   renderNav('admin');
@@ -59,6 +61,11 @@ async function init() {
   $('es-form').addEventListener('submit', saveSalesEdit);
   $('ep-form').addEventListener('submit', savePromoEdit);
 
+  // Akun (khusus deploy)
+  $('acc-form').addEventListener('submit', createAccount);
+  $('acc-list').addEventListener('click', onAccountClick);
+  $('rs-form').addEventListener('submit', saveReset);
+
   const { data } = await db.auth.getSession();
   if (data.session) showPanel();
   else showLogin();
@@ -73,6 +80,13 @@ function showLogin() {
 async function showPanel() {
   $('login-view').classList.add('hidden');
   $('panel-view').classList.remove('hidden');
+
+  myRole = await getRole();
+  const sess = await db.auth.getSession();
+  myId = sess.data && sess.data.session ? sess.data.session.user.id : null;
+  $('role-info').textContent = myRole === 'deploy' ? 'Masuk sebagai akun deploy.' : 'Masuk sebagai admin.';
+  document.querySelector('[data-tab="accounts"]').classList.toggle('hidden', myRole !== 'deploy');
+
   try {
     positions = await getPositions();
     people = await getPeople();
@@ -107,6 +121,8 @@ async function login(e) {
 
 async function logout() {
   await db.auth.signOut();
+  myRole = null;
+  myId = null;
   showLogin();
 }
 
@@ -115,6 +131,7 @@ function switchTab(name) {
     t.classList.toggle('active', t.dataset.tab === name)
   );
   TABS.forEach((n) => $('tab-' + n).classList.toggle('hidden', n !== name));
+  if (name === 'accounts' && myRole === 'deploy') loadAccounts();
 }
 
 /* ======================= TARGET BULANAN ======================= */
@@ -670,6 +687,7 @@ function openPromoEditor(id) {
 function closeModals() {
   $('modal-sales').classList.add('hidden');
   $('modal-promo').classList.add('hidden');
+  $('modal-reset').classList.add('hidden');
 }
 
 async function onSalesClick(e) {
@@ -743,6 +761,120 @@ async function savePromoEdit(e) {
   showToast('Koreksi tersimpan');
   loadSalesTab();
   loadPromoTab();
+}
+
+/* ======================= AKUN (KHUSUS DEPLOY) ======================= */
+// Semua perubahan akun lewat fungsi server "manage-users" (kunci rahasia tidak pernah ada di web ini)
+async function callManage(body) {
+  const { data, error } = await db.functions.invoke('manage-users', { body });
+  if (error) {
+    let msg = error.message || 'Gagal menghubungi server';
+    try {
+      const j = await error.context.json();
+      if (j && (j.error || j.message)) msg = j.error || j.message;
+    } catch (e) { /* pakai pesan bawaan */ }
+    throw new Error(msg);
+  }
+  if (data && data.error) throw new Error(data.error);
+  return data;
+}
+
+async function loadAccounts() {
+  try {
+    const data = await callManage({ action: 'list' });
+    renderAccounts(data.users || []);
+  } catch (e) {
+    console.error(e);
+    $('acc-list').innerHTML = `<div class="warn">Gagal memuat akun: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function renderAccounts(users) {
+  if (!users.length) {
+    $('acc-list').innerHTML = '<div class="empty">Belum ada akun.</div>';
+    return;
+  }
+  const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
+  const sorted = [...users].sort((a, b) =>
+    (a.role === 'deploy' ? 0 : 1) - (b.role === 'deploy' ? 0 : 1) || String(a.email).localeCompare(String(b.email))
+  );
+  $('acc-list').innerHTML = `
+    <table>
+      <thead><tr><th>Email</th><th>Peran</th><th>Dibuat</th><th>Login terakhir</th><th></th></tr></thead>
+      <tbody>
+        ${sorted.map((u) => `
+          <tr>
+            <td>${escapeHtml(u.email)}${u.id === myId ? ' <span class="muted">(Anda)</span>' : ''}</td>
+            <td><span class="badge ${u.role === 'deploy' ? 'promo' : ''}">${u.role === 'deploy' ? 'Deploy' : 'Admin'}</span></td>
+            <td>${fmt(u.created_at)}</td>
+            <td>${fmt(u.last_sign_in_at)}</td>
+            <td>${u.role === 'deploy' ? '<span class="muted">-</span>' : `
+              <div class="actions">
+                <button class="btn ghost small" data-reset="${u.id}" data-email="${escapeHtml(u.email)}">Reset password</button>
+                <button class="btn ghost small" data-del="${u.id}" data-email="${escapeHtml(u.email)}">Hapus</button>
+              </div>`}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function createAccount(e) {
+  e.preventDefault();
+  const email = $('acc-email').value.trim();
+  const password = $('acc-pass').value;
+  if (password.length < 8) return showToast('Password minimal 8 karakter');
+  $('acc-save').disabled = true;
+  try {
+    await callManage({ action: 'create', email, password });
+    showToast('Akun admin dibuat');
+    $('acc-email').value = '';
+    $('acc-pass').value = '';
+    loadAccounts();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    $('acc-save').disabled = false;
+  }
+}
+
+async function onAccountClick(e) {
+  const rs = e.target.closest('[data-reset]');
+  const del = e.target.closest('[data-del]');
+
+  if (rs) {
+    $('rs-id').value = rs.dataset.reset;
+    $('rs-email').textContent = rs.dataset.email;
+    $('rs-pass').value = '';
+    $('modal-reset').classList.remove('hidden');
+    $('rs-pass').focus();
+  }
+
+  if (del) {
+    if (!confirm(`Hapus akun ${del.dataset.email}? Akun ini tidak akan bisa login lagi.`)) return;
+    try {
+      await callManage({ action: 'delete', id: del.dataset.del });
+      showToast('Akun dihapus');
+      loadAccounts();
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+}
+
+async function saveReset(e) {
+  e.preventDefault();
+  const password = $('rs-pass').value;
+  if (password.length < 8) return showToast('Password minimal 8 karakter');
+  $('rs-save').disabled = true;
+  try {
+    await callManage({ action: 'reset', id: $('rs-id').value, password });
+    closeModals();
+    showToast('Password diperbarui');
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    $('rs-save').disabled = false;
+  }
 }
 
 init();
