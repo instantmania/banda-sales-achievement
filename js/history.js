@@ -4,7 +4,7 @@ let promos = [];
 let sales = [];
 let psales = [];
 let targets = {}; // { "2026-12": 12000000 }
-let showTarget = false; // nominal target hanya untuk yang login
+let login = false; // nominal hanya untuk yang login
 
 async function init() {
   renderNav('history');
@@ -37,7 +37,7 @@ async function init() {
   const wanted = new URLSearchParams(location.search).get('person');
   if (wanted && people.some((p) => String(p.id) === wanted)) $('h-person').value = wanted;
 
-  showTarget = !!(await getRole());
+  login = !!(await getRole());
 
   $('h-person').addEventListener('change', loadPerson);
   $('h-month').addEventListener('change', renderMonth);
@@ -57,15 +57,14 @@ async function loadPerson() {
   if (!pid) return;
   try {
     const [rows, prows, tg] = await Promise.all([
-      fetchAll(() => db.from('sales_entries').select('*').eq('person_id', pid).order('sale_date').order('id')),
-      fetchAll(() => db.from('promo_sales').select('*').eq('person_id', pid).order('sale_date').order('id')),
-      db.from('person_targets').select('month,target').eq('person_id', pid),
+      loadSales(login, null, null, pid),
+      loadPromoSales(login, null, null, pid),
+      loadTargets(login, null, pid),
     ]);
-    if (tg.error) throw tg.error;
     sales = rows;
     psales = prows;
     targets = {};
-    tg.data.forEach((t) => { targets[t.month.slice(0, 7)] = Number(t.target); });
+    tg.forEach((t) => { targets[t.month.slice(0, 7)] = Number(t.target); });
     renderHero();
     renderMonths();
     renderMonth();
@@ -97,7 +96,7 @@ function renderHero() {
 function aggregate(ym) {
   let total = 0, qty = 0;
   sales.forEach((e) => { if (e.sale_date.startsWith(ym)) total += Number(e.amount); });
-  psales.forEach((e) => { if (e.sale_date.startsWith(ym)) qty += Number(e.qty); });
+  psales.forEach((e) => { if (e.sale_date.startsWith(ym)) qty += Number(e.qty || 0); });
   return { total, qty };
 }
 
@@ -114,7 +113,7 @@ function renderMonths() {
   $('h-months').innerHTML = `
     <table>
       <thead>
-        <tr><th>Bulan</th><th class="num">Total sales</th>${showTarget ? '<th class="num">Target</th>' : ''}<th>Realisasi</th><th class="num">Qty promo</th></tr>
+        <tr><th>Bulan</th>${login ? '<th class="num">Total sales</th><th class="num">Target</th>' : ''}<th>Realisasi</th>${login ? '<th class="num">Qty promo</th>' : ''}</tr>
       </thead>
       <tbody>
         ${months.map((ym) => {
@@ -124,10 +123,10 @@ function renderMonths() {
           return `
             <tr class="clickable" data-ym="${ym}">
               <td>${monthLabel(ym)}</td>
-              <td class="num">${rupiah(a.total)}</td>
-              ${showTarget ? `<td class="num">${t ? rupiah(t) : '-'}</td>` : ''}
+              ${login ? `<td class="num">${rupiah(a.total)}</td>
+              <td class="num">${t ? rupiah(t) : '-'}</td>` : ''}
               <td class="cell-bar"><div class="pct-text">${t ? fmtPct(p) : '-'}</div>${barHTML(p)}</td>
-              <td class="num">${a.qty ? formatNumber(a.qty) + ' pcs' : '-'}</td>
+              ${login ? `<td class="num">${a.qty ? formatNumber(a.qty) + ' pcs' : '-'}</td>` : ''}
             </tr>`;
         }).join('')}
       </tbody>
@@ -143,11 +142,16 @@ function renderMonth() {
   const nDays = daysInMonth(ym);
 
   /* Ringkasan bulan terpilih */
-  $('h-summary').innerHTML = `
+  $('h-summary').innerHTML = !login ? `
+    <div class="card accent">
+      <div class="label">Realisasi target · ${monthLabel(ym)}</div>
+      <div class="stat">${t ? fmtPct(p) : '-'}</div>
+      <div class="progress"><span style="width:${Math.min(p, 100)}%"></span></div>
+    </div>` : `
     <div class="card accent">
       <div class="label">Total sales · ${monthLabel(ym)}</div>
       <div class="stat">${rupiah(a.total)}</div>
-      <div class="stat-sub">${showTarget ? (t ? 'Target ' + rupiah(t) : 'Target belum ditetapkan') : 'Total penjualan bulan ini'}</div>
+      <div class="stat-sub">${t ? 'Target ' + rupiah(t) : 'Target belum ditetapkan'}</div>
     </div>
     <div class="card">
       <div class="label">Realisasi target</div>
@@ -173,7 +177,8 @@ function renderMonth() {
     if (!e.sale_date.startsWith(ym)) return;
     const d = Number(e.sale_date.slice(8, 10));
     byDay[d] ||= { total: 0, promo: [] };
-    byDay[d].promo.push(`${promoName[e.promo_id] || '-'} x ${e.qty}`);
+    const nama = promoName[e.promo_id] || '-';
+    byDay[d].promo.push(login ? `${nama} x ${e.qty}` : nama);
   });
 
   $('h-daily-title').textContent = 'Detail harian · ' + monthLabel(ym);
@@ -189,7 +194,7 @@ function renderMonth() {
     rows.push(`
       <tr class="${v.total || v.promo.length ? '' : 'muted-row'}">
         <td>${label}</td>
-        <td class="num">${rupiah(v.total)}</td>
+        ${login ? `<td class="num">${rupiah(v.total)}</td>` : ''}
         <td class="cell-bar"><div class="pct-text">${t ? fmtPct(dp) : '-'}</div>${barHTML(dp)}</td>
         <td>${v.promo.length ? escapeHtml(v.promo.join(', ')) : '-'}</td>
       </tr>`);
@@ -197,7 +202,7 @@ function renderMonth() {
 
   $('h-daily').innerHTML = rows.length
     ? `<table>
-        <thead><tr><th>Tanggal</th><th class="num">Sales</th><th>% target harian</th><th>Promo</th></tr></thead>
+        <thead><tr><th>Tanggal</th>${login ? '<th class="num">Sales</th>' : ''}<th>% target harian</th><th>Promo</th></tr></thead>
         <tbody>${rows.join('')}</tbody>
       </table>`
     : '<div class="empty">Belum ada hari yang berjalan di bulan ini.</div>';
@@ -209,18 +214,18 @@ function renderMonth() {
     if (!e.sale_date.startsWith(ym)) return;
     const k = e.promo_id;
     byProduct[k] ||= { qty: 0, days: new Set() };
-    byProduct[k].qty += Number(e.qty);
+    byProduct[k].qty += Number(e.qty || 0);
     byProduct[k].days.add(e.sale_date);
   });
   const keys = Object.keys(byProduct);
   $('h-promo').innerHTML = keys.length
     ? `<table>
-        <thead><tr><th>Produk promo</th><th class="num">Quantity</th><th class="num">Jumlah hari</th></tr></thead>
+        <thead><tr><th>Produk promo</th>${login ? '<th class="num">Quantity</th>' : ''}<th class="num">Jumlah hari</th></tr></thead>
         <tbody>
           ${keys.map((k) => `
             <tr>
               <td>${escapeHtml(promoName[k] || '-')}</td>
-              <td class="num">${formatNumber(byProduct[k].qty)} pcs</td>
+              ${login ? `<td class="num">${formatNumber(byProduct[k].qty)} pcs</td>` : ''}
               <td class="num">${byProduct[k].days.size}</td>
             </tr>`).join('')}
         </tbody>
