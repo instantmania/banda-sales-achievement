@@ -175,7 +175,7 @@ async function load() {
   $('c-people').innerHTML = personRows.length ? `
     <table>
       <thead>
-        <tr><th>#</th><th>Nama</th><th>Posisi</th><th class="num">${mName} ini</th><th class="num">${prevHead}</th><th>Perubahan</th><th>Porsi</th></tr>
+        <tr><th>#</th><th>Nama</th><th>Posisi</th><th class="num">${mName} ini</th><th class="num">${prevHead}</th><th>Perubahan</th><th>Realisasi</th></tr>
       </thead>
       <tbody>
         ${personRows.map((r, i) => {
