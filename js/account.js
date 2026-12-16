@@ -1,48 +1,123 @@
-let me = null;
-let users = [];
+/* Sidebar akun di halaman Admin (muncul hanya setelah login) */
+let acUser = null;
+let acUsers = [];
 
-async function init() {
-  renderNav('admin');
-  $('login-form').addEventListener('submit', login);
+const acName = (u) => (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0];
 
+function acAvatar(name, url, size = 'md') {
+  const ini = escapeHtml(String(name || '?').charAt(0).toUpperCase());
+  return `<span class="avatar ${size}"><span class="ini">${ini}</span>`
+    + (url ? `<img src="${escapeHtml(url)}" alt="" onload="this.classList.add('ok')" onerror="this.remove()">` : '')
+    + '</span>';
+}
+
+async function mountAccount() {
   const { data } = await db.auth.getSession();
-  if (!data.session) {
-    $('login-card').classList.remove('hidden');
-    return;
-  }
-  me = data.session.user;
-  const role = await getRole();
+  if (!data.session) return;
+  acUser = data.session.user;
 
-  $('me-area').classList.remove('hidden');
-  showMe(role);
-  $('profile-form').addEventListener('submit', saveProfile);
-  $('pass-form').addEventListener('submit', changePassword);
-  $('logout').addEventListener('click', async () => {
-    await db.auth.signOut();
-    location.reload();
-  });
+  // Ambil peran langsung, supaya kalau gagal penyebabnya kelihatan
+  const { data: row, error } = await db.from('staff_roles').select('role').eq('user_id', acUser.id).maybeSingle();
+  const role = row ? row.role : 'admin';
+  let problem = '';
+  if (error) problem = 'Peran akun gagal dibaca: ' + error.message;
+  else if (!row) problem = 'Akun ini belum terdaftar di tabel staff_roles.';
 
+  document.getElementById('side-wrap')?.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'side-wrap';
+  wrap.className = 'side-wrap';
+  wrap.innerHTML = `
+    <aside class="side" role="dialog" aria-modal="true" aria-label="Akun">
+      <button class="btn ghost small side-close" type="button" data-side="close">Tutup</button>
+      <div class="side-head" id="side-head"></div>
+      ${problem ? `<div class="warn">${escapeHtml(problem)}</div>` : ''}
+
+      <details>
+        <summary>Ganti foto</summary>
+        <form id="ac-photo">
+          <div class="field"><input type="file" id="ac-file" accept="image/*" required></div>
+          <button class="btn block" type="submit">Simpan foto</button>
+        </form>
+      </details>
+      <details>
+        <summary>Ganti nama</summary>
+        <form id="ac-rename">
+          <div class="field"><input type="text" id="ac-name" maxlength="60" required></div>
+          <button class="btn block" type="submit">Simpan nama</button>
+        </form>
+      </details>
+      <details>
+        <summary>Ganti password</summary>
+        <form id="ac-pass">
+          <div class="field"><label for="ac-old">Password lama</label><input type="password" id="ac-old" required autocomplete="current-password"></div>
+          <div class="field"><label for="ac-new">Password baru (min. 8)</label><input type="password" id="ac-new" required minlength="8" autocomplete="new-password"></div>
+          <button class="btn block" type="submit">Simpan password</button>
+        </form>
+      </details>
+
+      ${role === 'deploy' ? `
+      <details id="ac-manage">
+        <summary>Kelola akun</summary>
+        <form id="ac-create">
+          <div class="field"><label for="nw-name">Nama akun</label><input type="text" id="nw-name" maxlength="60" required></div>
+          <div class="field"><label for="nw-email">Email</label><input type="email" id="nw-email" required autocomplete="off"></div>
+          <div class="field"><label for="nw-pass">Password awal (min. 8)</label><input type="password" id="nw-pass" required minlength="8" autocomplete="new-password"></div>
+          <button class="btn block" type="submit">Tambah admin</button>
+        </form>
+        <div id="ac-users"></div>
+      </details>` : ''}
+
+      <button class="btn terra block side-out" type="button" data-side="logout">Keluar</button>
+    </aside>`;
+  document.body.appendChild(wrap);
+
+  const slot = $('account-slot');
+  slot.innerHTML = '<button type="button" class="ava-btn" aria-label="Buka menu akun"></button>';
+  slot.firstChild.addEventListener('click', () => wrap.classList.add('open'));
+
+  wrap.addEventListener('click', onSideClick);
+  $('ac-photo').addEventListener('submit', savePhoto);
+  $('ac-rename').addEventListener('submit', saveName);
+  $('ac-pass').addEventListener('submit', savePassword);
   if (role === 'deploy') {
-    $('deploy-area').classList.remove('hidden');
-    $('create-form').addEventListener('submit', createUser);
-    $('users').addEventListener('click', userAction);
-    loadUsers();
+    $('ac-create').addEventListener('submit', createUser);
+    $('ac-manage').addEventListener('toggle', () => { if ($('ac-manage').open) loadUsers(); });
   }
+  paintAccount(role);
 }
 
-function showMe(role) {
-  const meta = me.user_metadata || {};
-  $('me-info').textContent = `${me.email} · ${role}`;
-  $('me-name').value = meta.name || '';
-  if (meta.avatar_url) $('me-ava').src = meta.avatar_url;
-  $('me-ava').classList.toggle('hidden', !meta.avatar_url);
+function paintAccount(role = $('side-head').dataset.role) {
+  const name = acName(acUser);
+  const url = acUser.user_metadata && acUser.user_metadata.avatar_url;
+  $('side-head').dataset.role = role;
+  $('side-head').innerHTML = `${acAvatar(name, url, 'lg')}
+    <h2>${escapeHtml(name)}</h2>
+    <span class="badge">${escapeHtml(role)}</span>
+    <div class="muted side-mail">${escapeHtml(acUser.email)}</div>`;
+  $('account-slot').firstChild.innerHTML = acAvatar(name, url);
+  $('admin-title').textContent = name;
+  $('ac-name').value = name;
+  setNavName(name);
 }
 
-async function login(e) {
-  e.preventDefault();
-  const { error } = await db.auth.signInWithPassword({ email: $('l-email').value.trim(), password: $('l-pass').value });
-  if (error) return showToast('Email atau password salah');
-  location.reload();
+async function onSideClick(e) {
+  const wrap = $('side-wrap');
+  if (e.target === wrap || e.target.closest('[data-side="close"]')) return wrap.classList.remove('open');
+  if (e.target.closest('[data-side="logout"]')) {
+    await db.auth.signOut();
+    return location.reload();
+  }
+  const btn = e.target.closest('[data-act]');
+  if (btn) userAction(btn);
+}
+
+async function updateMe(data, done) {
+  const res = await db.auth.updateUser({ data });
+  if (res.error) return showToast(res.error.message);
+  acUser = res.data.user;
+  paintAccount();
+  showToast(done);
 }
 
 // Potong jadi persegi 256px supaya file kecil
@@ -55,103 +130,96 @@ async function squareJpeg(file) {
   return new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
 }
 
-async function saveProfile(e) {
+async function savePhoto(e) {
   e.preventDefault();
   try {
-    const data = { name: $('me-name').value.trim() };
-    const file = $('me-file').files[0];
-    if (file) {
-      const path = `${me.id}/${Date.now()}.jpg`;
-      const bucket = db.storage.from('account-avatars');
-      const up = await bucket.upload(path, await squareJpeg(file), { contentType: 'image/jpeg' });
-      if (up.error) throw up.error;
-      data.avatar_url = bucket.getPublicUrl(path).data.publicUrl;
-    }
-    const res = await db.auth.updateUser({ data });
-    if (res.error) throw res.error;
-    me = res.data.user;
-    $('me-file').value = '';
-    showMe(await getRole());
-    showToast('Profil tersimpan');
+    const path = `${acUser.id}/${Date.now()}.jpg`;
+    const bucket = db.storage.from('account-avatars');
+    const up = await bucket.upload(path, await squareJpeg($('ac-file').files[0]), { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    await updateMe({ avatar_url: bucket.getPublicUrl(path).data.publicUrl }, 'Foto diganti');
+    $('ac-photo').reset();
   } catch (err) {
     console.error(err);
-    showToast('Gagal menyimpan profil');
+    showToast('Gagal mengunggah foto: ' + err.message);
   }
 }
 
-async function changePassword(e) {
+async function saveName(e) {
   e.preventDefault();
-  const check = await db.auth.signInWithPassword({ email: me.email, password: $('p-old').value });
+  const name = $('ac-name').value.trim();
+  if (name) await updateMe({ name }, 'Nama diganti');
+}
+
+async function savePassword(e) {
+  e.preventDefault();
+  const check = await db.auth.signInWithPassword({ email: acUser.email, password: $('ac-old').value });
   if (check.error) return showToast('Password lama salah');
-  const { error } = await db.auth.updateUser({ password: $('p-new').value });
+  const { error } = await db.auth.updateUser({ password: $('ac-new').value });
   if (error) return showToast(error.message);
-  $('pass-form').reset();
+  $('ac-pass').reset();
   showToast('Password diganti');
 }
 
-/* ---------- Khusus deploy ---------- */
+/* ---------- Khusus deploy (lewat fungsi server manage-users) ---------- */
 async function callManage(body) {
   const { data, error } = await db.functions.invoke('manage-users', { body });
   if (!error) return data;
-  let msg = 'Fungsi manage-users gagal dihubungi';
-  try { msg = (await error.context.json()).error || msg; } catch (e) { /* biarkan pesan bawaan */ }
-  showToast(msg);
-  return null;
+  let msg = error.message + ' (cek apakah fungsi manage-users sudah di-deploy)';
+  try {
+    const j = await error.context.json();
+    msg = j.error || j.message || msg;
+  } catch (e) { /* pakai pesan bawaan */ }
+  throw new Error(msg);
 }
 
 async function loadUsers() {
-  const res = await callManage({ action: 'list' });
-  if (!res) return;
-  users = res.users;
-  $('users').innerHTML = `
-    <table>
-      <thead><tr><th>Akun</th><th>Peran</th><th>Aksi</th></tr></thead>
-      <tbody>
-        ${users.map((u) => `
-          <tr>
-            <td>${u.avatar_url ? `<img class="mini-ava" src="${escapeHtml(u.avatar_url)}" alt=""> ` : ''}${escapeHtml(u.name || '-')}<br><span class="muted">${escapeHtml(u.email)}</span></td>
-            <td><span class="badge">${escapeHtml(u.role)}</span></td>
-            <td>${u.role === 'deploy' ? '-' : `<div class="actions">
-              <button class="btn ghost" data-act="rename" data-id="${u.id}">Ganti nama</button>
-              <button class="btn ghost" data-act="reset" data-id="${u.id}">Reset password</button>
-              <button class="btn ghost" data-act="clear_avatar" data-id="${u.id}">Hapus foto</button>
-              <button class="btn ghost" data-act="delete" data-id="${u.id}">Hapus akun</button></div>`}</td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+  try {
+    acUsers = (await callManage({ action: 'list' })).users;
+  } catch (e) {
+    $('ac-users').innerHTML = `<div class="warn">${escapeHtml(e.message)}</div>`;
+    return;
+  }
+  $('ac-users').innerHTML = acUsers.filter((u) => u.id !== acUser.id).map((u) => `
+    <details class="side-user" data-id="${u.id}">
+      <summary>${acAvatar(u.name || u.email, u.avatar_url, 'sm')}<span>${escapeHtml(u.name || u.email)}<br><small class="muted">${escapeHtml(u.role)} · ${escapeHtml(u.email)}</small></span></summary>
+      ${u.role === 'deploy' ? '<p class="note">Akun deploy hanya bisa diubah dari Supabase.</p>' : `
+      <div class="field"><input type="text" data-name placeholder="Nama akun" maxlength="60" value="${escapeHtml(u.name || '')}"></div>
+      <button class="btn ghost small" type="button" data-act="rename">Simpan nama</button>
+      <div class="field"><input type="password" data-pass placeholder="Password baru (min. 8)" autocomplete="new-password"></div>
+      <button class="btn ghost small" type="button" data-act="reset">Reset password</button>
+      <button class="btn ghost small" type="button" data-act="clear_avatar">Hapus foto</button>
+      <button class="btn terra small" type="button" data-act="delete">Hapus akun</button>`}
+    </details>`).join('') || '<div class="empty">Belum ada akun lain.</div>';
 }
 
 async function createUser(e) {
   e.preventDefault();
-  const res = await callManage({
-    action: 'create', name: $('n-name').value, email: $('n-email').value, password: $('n-pass').value,
-  });
-  if (!res) return;
-  $('create-form').reset();
-  showToast('Akun dibuat');
-  loadUsers();
-}
-
-async function userAction(e) {
-  const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-  const { act, id } = btn.dataset;
-  const u = users.find((x) => x.id === id);
-  const body = { action: act, id };
-
-  if (act === 'rename') {
-    body.name = prompt('Nama baru:', u.name);
-    if (!body.name) return;
-  } else if (act === 'reset') {
-    body.password = prompt(`Password baru untuk ${u.email} (min. 8):`);
-    if (!body.password) return;
-  } else if (!confirm(`${btn.textContent}: ${u.email}?`)) {
-    return;
+  try {
+    await callManage({ action: 'create', name: $('nw-name').value, email: $('nw-email').value, password: $('nw-pass').value });
+    $('ac-create').reset();
+    showToast('Akun admin dibuat');
+    loadUsers();
+  } catch (err) {
+    showToast(err.message);
   }
-
-  if (!(await callManage(body))) return;
-  showToast('Berhasil');
-  loadUsers();
 }
 
-init();
+async function userAction(btn) {
+  const box = btn.closest('.side-user');
+  const action = btn.dataset.act;
+  const body = { action, id: box.dataset.id };
+  if (action === 'rename') body.name = box.querySelector('[data-name]').value.trim();
+  if (action === 'reset') {
+    body.password = box.querySelector('[data-pass]').value;
+    if (body.password.length < 8) return showToast('Password minimal 8 karakter');
+  }
+  if (action === 'delete' && !confirm('Hapus akun ini? Akun tidak bisa login lagi.')) return;
+  try {
+    await callManage(body);
+    showToast('Berhasil');
+    loadUsers();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
