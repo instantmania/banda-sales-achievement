@@ -40,7 +40,7 @@
       <div class="page-head">
         <div>
           <h1 class="page-title">Admin</h1>
-          <p class="page-sub">Atur target, orang, promo, data sales, dan export.</p>
+          <p class="page-sub">Atur target, orang, promo, data sales, dan export. <span id="role-info"></span></p>
         </div>
         <button class="btn ghost" id="logout">Keluar</button>
       </div>
@@ -51,6 +51,7 @@
         <button class="tab" data-tab="promo">Promo</button>
         <button class="tab" data-tab="sales">Data Sales</button>
         <button class="tab" data-tab="export">Export</button>
+        <button class="tab hidden" data-tab="accounts">Akun</button>
       </div>
 
       <!-- Tab: target -->
@@ -236,16 +237,45 @@
           <div class="card">
             <h2>Isi laporan</h2>
             <label class="check"><input type="checkbox" id="x-all" checked> Semua data</label>
-            <label class="check"><input type="checkbox" id="x-ringkasan" checked> Ringkasan capaian vs target</label>
+            <label class="check"><input type="checkbox" id="x-ringkasan" checked> Ringkasan realisasi vs target</label>
             <label class="check"><input type="checkbox" id="x-harian" checked> Penjualan harian</label>
             <label class="check"><input type="checkbox" id="x-promo" checked> Penjualan produk promo</label>
             <label class="check hidden" id="x-perorang-wrap">
               <input type="checkbox" id="x-perorang" checked> PDF satu halaman per orang (lembar pencapaian dengan foto)
             </label>
-            <p class="note">Target pada periode yang tidak penuh sebulan dihitung proporsional jumlah harinya.</p>
+            <p class="note">Excel menampilkan target periode (proporsional jumlah hari). PDF menampilkan target per hari. Foto di PDF dibuat bulat.</p>
             <button class="btn block" id="x-run" type="button">Unduh</button>
             <p class="note" id="x-status" style="margin: 12px 0 0"></p>
           </div>
+        </div>
+      </div>
+
+      <!-- Tab: akun (khusus akun deploy) -->
+      <div id="tab-accounts" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2>Tambah akun admin</h2>
+            <form id="acc-form">
+              <div class="field">
+                <label for="acc-email">Email</label>
+                <input type="email" id="acc-email" required autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="acc-pass">Password (minimal 8 karakter)</label>
+                <input type="password" id="acc-pass" required minlength="8" autocomplete="new-password">
+              </div>
+              <button class="btn" type="submit" id="acc-save">Buat akun</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Hak akses</h2>
+            <p class="note"><strong>Deploy:</strong> semua fitur admin, ditambah mengelola akun (tambah, hapus, reset password admin).</p>
+            <p class="note" style="margin-bottom: 0"><strong>Admin:</strong> mengelola target, orang, promo, koreksi data sales, dan export. Tidak bisa mengelola akun.</p>
+          </div>
+        </div>
+        <div class="card section">
+          <h2>Daftar akun</h2>
+          <div class="table-wrap" id="acc-list"></div>
         </div>
       </div>
     </section>
@@ -308,6 +338,25 @@
         <div class="actions">
           <button class="btn ghost" type="button" data-close>Batal</button>
           <button class="btn" type="submit" id="ep-save">Simpan koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Popup reset password -->
+  <div class="modal hidden" id="modal-reset" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2>Reset password</h2>
+      <p class="note" id="rs-email"></p>
+      <form id="rs-form">
+        <input type="hidden" id="rs-id">
+        <div class="field">
+          <label for="rs-pass">Password baru (minimal 8 karakter)</label>
+          <input type="password" id="rs-pass" required minlength="8" autocomplete="new-password">
+        </div>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-close>Batal</button>
+          <button class="btn" type="submit" id="rs-save">Simpan password</button>
         </div>
       </form>
     </div>
