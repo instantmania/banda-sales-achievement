@@ -369,3 +369,14 @@ body.is-deploy .sb-add { display: block; }
 .kpi-scale button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: inherit; font-weight: 700; cursor: pointer; }
 .kpi-scale button.on { background: #0e3b3b; color: #fff; }
 .kpi-scale button:disabled { cursor: default; }
+
+/* HP: submenu tampil ikon + nama */
+@media (max-width: 800px) {
+  .sb { max-width: calc(100vw - 48px); }
+  .sb-panel { width: 186px; align-items: stretch; }
+  .sb-title { display: block; }
+  .sb-link span, .sb-add span { display: inline; }
+  .sb-link, .sb-add { width: auto; height: auto; justify-content: flex-start; padding: 11px 12px; }
+  .sb-add { justify-content: center; }
+  body.is-deploy .sb-add { font-size: 14px; }
+}
