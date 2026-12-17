@@ -5,7 +5,7 @@ let acUsers = [];
 const acName = (u) => (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0];
 
 // Di database perannya masih 'admin'; yang tampil 'Leader'
-const acRole = (r) => (r === 'admin' ? 'Leader' : r);
+const acRole = (r) => (r === 'admin' ? 'Leader' : r === 'spv' ? 'Supervisor' : r);
 
 function acAvatar(name, url, size = 'md') {
   const ini = escapeHtml(String(name || '?').charAt(0).toUpperCase());
