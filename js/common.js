@@ -118,51 +118,84 @@ function avatarNext(img) {
   img.src = `img/avatars/${img.dataset.slug}.${AVATAR_EXTS[i]}`;
 }
 
-/* ---------- Navigasi bawah ---------- */
+/* ---------- Sidebar kiri ---------- */
+const svg = (d) => `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  sales: svg('<path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>'),
+  leader: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.7 3.5 5.5"/>'),
+  minilab: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'),
+  admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
+  dashboard: svg('<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>'),
+  compare: svg('<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>'),
+  input: svg('<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8M12 8v8"/>'),
+  history: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  login: svg('<path d="M15 3h5v18h-5M10 17l5-5-5-5M15 12H3"/>'),
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+};
+
+// auth: hanya tampil setelah login
+const MENU = [
+  { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
+  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan']] },
+  { key: 'minilab', label: 'Minilab', auth: true, items: [['minilab', 'minilab.html', 'Ringkasan']] },
+  { key: 'admin', label: 'Admin', auth: true, items: [['admin', 'admin.html', 'Kelola data']] },
+];
+
 function renderNav(active) {
-  const ico = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const current = MENU.find((m) => m.items.some((i) => i[0] === active)) || MENU[0];
 
-  const links = [
-    {
-      key: 'dashboard', href: 'index.html', label: 'Dashboard',
-      icon: ico('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
-    },
-    {
-      key: 'compare', href: 'compare.html', label: 'Compare',
-      icon: ico('<path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/><path d="M3 20h18"/>'),
-    },
-    {
-      key: 'input', href: 'input.html', label: 'Input',
-      icon: ico('<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8"/><path d="M12 8v8"/>'),
-    },
-    {
-      key: 'history', href: 'history.html', label: 'History',
-      icon: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>'),
-    },
-    {
-      key: 'admin', href: 'admin.html', label: 'Admin',
-      icon: ico('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5L12 2.5z"/><path d="m9 12 2 2 4-4"/>'),
-    },
-  ];
-
-  document.getElementById('nav').innerHTML = `
+  $('nav').innerHTML = `
     <div class="header-inner">
+      <button type="button" class="sb-toggle" aria-label="Buka menu">${ICON.menu}</button>
       <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
     </div>`;
 
-  let bn = document.getElementById('bottom-nav');
-  if (!bn) {
-    bn = document.createElement('nav');
-    bn.id = 'bottom-nav';
-    bn.className = 'bottom-nav';
-    bn.setAttribute('aria-label', 'Menu utama');
-    document.body.appendChild(bn);
-  }
-  bn.innerHTML = links.map((l) => `
-    <a href="${l.href}" class="${l.key === active ? 'active' : ''}" ${l.key === active ? 'aria-current="page"' : ''}>
-      <span class="ico">${l.icon}</span>
-      <span class="lbl">${l.label}</span>
-    </a>`).join('');
+  const back = document.createElement('div');
+  back.className = 'sb-back';
+  const bar = document.createElement('nav');
+  bar.className = 'sb';
+  bar.setAttribute('aria-label', 'Menu utama');
+  bar.innerHTML = `
+    <div class="sb-rail">
+      ${MENU.map((m) => `<button type="button" class="sb-btn ${m === current ? 'active' : ''} ${m.auth ? 'sb-auth' : ''}" data-menu="${m.key}" title="${m.label}" aria-label="${m.label}">${ICON[m.key]}</button>`).join('')}
+      <button type="button" class="sb-btn sb-auth sb-bottom" id="sb-gear" title="Pengaturan" aria-label="Pengaturan">${ICON.gear}</button>
+      <a class="sb-btn sb-guest sb-bottom" href="admin.html" title="Login" aria-label="Login">${ICON.login}</a>
+      <button type="button" class="sb-btn sb-auth" id="sb-ava" aria-label="Akun"></button>
+    </div>
+    <div class="sb-panel">
+      <button type="button" class="sb-add" id="sb-add" title="Tambah akun">+<span> Tambah akun</span></button>
+      <div class="sb-title"></div>
+      <div id="sb-sub"></div>
+    </div>`;
+  document.body.append(back, bar);
+
+  const show = (m) => {
+    bar.querySelector('.sb-title').textContent = m.label;
+    $('sb-sub').innerHTML = m.items.map(([key, href, label]) =>
+      `<a class="sb-link ${key === active ? 'active' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key] || ICON[m.key]}<span>${label}</span></a>`).join('');
+    bar.querySelectorAll('[data-menu]').forEach((b) => b.classList.toggle('active', b.dataset.menu === m.key));
+  };
+  show(current);
+
+  bar.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', () => {
+    const m = MENU.find((x) => x.key === b.dataset.menu);
+    if (m.items.length === 1 && m !== current) location.href = m.items[0][1];
+    else show(m);
+  }));
+  $('nav').querySelector('.sb-toggle').addEventListener('click', () => document.body.classList.add('sb-open'));
+  back.addEventListener('click', () => document.body.classList.remove('sb-open'));
+
+  db.auth.getSession().then(({ data }) => {
+    if (!data.session) return;
+    document.body.classList.add('logged-in');
+    // Halaman Admin memanggil mountAccount() sendiri
+    if (typeof mountAccount === 'function') return;
+    const s = document.createElement('script');
+    s.src = 'js/account.js';
+    s.onload = () => mountAccount();
+    document.body.appendChild(s);
+  });
 }
 
 /* ---------- Notifikasi & input nominal ---------- */
