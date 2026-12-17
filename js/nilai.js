@@ -21,6 +21,12 @@ async function init() {
   $('n-month').addEventListener('change', load);
   $('n-leader').addEventListener('change', load);
   $('n-form').addEventListener('click', onClick);
+  $('n-recap').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-leader]');
+    if (!row) return;
+    $('n-leader').value = row.dataset.leader;
+    load();
+  });
   load();
 }
 
@@ -53,6 +59,7 @@ async function load() {
     $('n-form').innerHTML = '<div class="card empty">Belum ada akun Leader.</div>';
     return;
   }
+  loadRecap();
   try {
     const ms = monthStart(ym);
     const [saved, percent] = await Promise.all([
@@ -73,6 +80,28 @@ async function load() {
     console.error(e);
     showToast('Gagal memuat penilaian: ' + e.message);
   }
+}
+
+// Hasil yang sudah disimpan pada bulan terpilih
+async function loadRecap() {
+  const { data, error } = await db.from('leader_scores').select('leader_id,final,note')
+    .eq('month', monthStart($('n-month').value));
+  if (error) return showToast(error.message);
+  const rows = [...$('n-leader').options].map((o) => ({ id: o.value, name: o.text, s: (data || []).find((x) => x.leader_id === o.value) }))
+    .sort((a, b) => (b.s ? Number(b.s.final) : 0) - (a.s ? Number(a.s.final) : 0));
+  $('n-recap').innerHTML = `
+    <div class="card">
+      <h2>Hasil penilaian ${monthLabel($('n-month').value)}</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Leader</th><th class="num">Nilai akhir</th><th>Catatan</th></tr></thead>
+        <tbody>${rows.map((r) => `
+          <tr class="clickable" data-leader="${r.id}">
+            <td>${escapeHtml(r.name)}</td>
+            <td class="num">${r.s ? Number(r.s.final).toFixed(2) : 'Belum dinilai'}</td>
+            <td>${escapeHtml((r.s && r.s.note) || '-')}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
 }
 
 function finalScore() {
@@ -120,6 +149,7 @@ async function onClick(e) {
   });
   b.disabled = false;
   showToast(error ? error.message : 'Penilaian tersimpan');
+  loadRecap();
 }
 
 init();
