@@ -302,3 +302,35 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .side-user .btn { margin: 0 4px 12px 0; }
 .side-out { margin-top: auto; }
 .bottom-nav .lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Sidebar kiri ---------- */
+body { padding-left: 254px; padding-bottom: 0; }
+.sb { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; display: flex; background: #fff; border-right: 1px solid var(--line); }
+.sb-rail, .sb-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px 10px; overflow-y: auto; }
+.sb-rail { width: 64px; align-items: center; border-right: 1px solid var(--line); }
+.sb-panel { width: 190px; }
+.sb-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; padding: 0; }
+.sb-btn.active, .sb-link.active { background: #0e3b3b; color: #fff; }
+.sb-bottom { margin-top: auto; }
+.sb-title { font-size: 12px; font-weight: 700; text-transform: uppercase; opacity: 0.6; padding: 6px 12px; }
+#sb-sub { display: grid; gap: 6px; }
+.sb-link { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 999px; color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
+.sb-add { border: 1px solid var(--line); border-radius: 999px; background: none; padding: 10px; font: 600 14px inherit; cursor: pointer; }
+.sb-toggle { display: none; border: 0; background: none; color: inherit; padding: 6px; margin-right: 8px; cursor: pointer; }
+.sb-add, body:not(.logged-in) .sb-auth, body.logged-in .sb-guest { display: none; }
+body.is-deploy .sb-add { display: block; }
+.sb-back { position: fixed; inset: 0; z-index: 29; background: rgba(14, 59, 59, 0.45); display: none; }
+.side { left: 0; right: auto; transform: translateX(-100%); }
+
+@media (max-width: 800px) {
+  body { padding-left: 0; }
+  .sb { transform: translateX(-100%); visibility: hidden; transition: transform 0.25s, visibility 0.25s; }
+  body.sb-open .sb { transform: none; visibility: visible; }
+  body.sb-open .sb-back { display: block; }
+  .sb-toggle { display: block; }
+  .site-header .header-inner { justify-content: flex-start; }
+  .sb-panel { width: 64px; align-items: center; }
+  .sb-title, .sb-link span, .sb-add span { display: none; }
+  .sb-link, .sb-add { justify-content: center; width: 44px; height: 44px; padding: 0; flex: none; }
+  body.is-deploy .sb-add { font-size: 22px; }
+}
