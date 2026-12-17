@@ -4,6 +4,9 @@ let acUsers = [];
 
 const acName = (u) => (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0];
 
+// Di database perannya masih 'admin'; yang tampil 'Leader'
+const acRole = (r) => (r === 'admin' ? 'Leader' : r);
+
 function acAvatar(name, url, size = 'md') {
   const ini = escapeHtml(String(name || '?').charAt(0).toUpperCase());
   return `<span class="avatar ${size}"><span class="ini">${ini}</span>`
@@ -63,7 +66,7 @@ async function mountAccount() {
           <div class="field"><label for="nw-name">Nama akun</label><input type="text" id="nw-name" maxlength="60" required></div>
           <div class="field"><label for="nw-email">Email</label><input type="email" id="nw-email" required autocomplete="off"></div>
           <div class="field"><label for="nw-pass">Password awal (min. 8)</label><input type="password" id="nw-pass" required minlength="8" autocomplete="new-password"></div>
-          <button class="btn block" type="submit">Tambah admin</button>
+          <button class="btn block" type="submit">Tambah Leader</button>
         </form>
         <div id="ac-users"></div>
       </details>` : ''}
@@ -77,7 +80,6 @@ async function mountAccount() {
     document.body.classList.remove('sb-open');
     wrap.classList.add('open');
   };
-  $('sb-ava').onclick = openSide;
   $('sb-gear').onclick = openSide;
   document.body.classList.toggle('is-deploy', role === 'deploy');
   $('sb-add').onclick = () => {
@@ -104,7 +106,7 @@ function paintAccount(role = $('side-head').dataset.role) {
   $('side-head').dataset.role = role;
   $('side-head').innerHTML = `${acAvatar(name, url, 'lg')}
     <h2>${escapeHtml(name)}</h2>
-    <span class="badge">${escapeHtml(role)}</span>
+    <span class="badge">${escapeHtml(acRole(role))}</span>
     <div class="muted side-mail">${escapeHtml(acUser.email)}</div>`;
   $('sb-ava').innerHTML = acAvatar(name, url);
   if ($('admin-title')) $('admin-title').textContent = name;
@@ -192,7 +194,7 @@ async function loadUsers() {
   }
   $('ac-users').innerHTML = acUsers.filter((u) => u.id !== acUser.id).map((u) => `
     <details class="side-user" data-id="${u.id}">
-      <summary>${acAvatar(u.name || u.email, u.avatar_url, 'sm')}<span>${escapeHtml(u.name || u.email)}<br><small class="muted">${escapeHtml(u.role)} · ${escapeHtml(u.email)}</small></span></summary>
+      <summary>${acAvatar(u.name || u.email, u.avatar_url, 'sm')}<span>${escapeHtml(u.name || u.email)}<br><small class="muted">${escapeHtml(acRole(u.role))} · ${escapeHtml(u.email)}</small></span></summary>
       ${u.role === 'deploy' ? '<p class="note">Akun deploy hanya bisa diubah dari Supabase.</p>' : `
       <div class="field"><input type="text" data-name placeholder="Nama akun" maxlength="60" value="${escapeHtml(u.name || '')}"></div>
       <button class="btn ghost small" type="button" data-act="rename">Simpan nama</button>
@@ -208,7 +210,7 @@ async function createUser(e) {
   try {
     await callManage({ action: 'create', name: $('nw-name').value, email: $('nw-email').value, password: $('nw-pass').value });
     $('ac-create').reset();
-    showToast('Akun admin dibuat');
+    showToast('Akun Leader dibuat');
     loadUsers();
   } catch (err) {
     showToast(err.message);
