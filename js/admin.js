@@ -15,9 +15,9 @@ async function init() {
   $('pr-start').value = todayISO();
 
   $('login-form').addEventListener('submit', login);
-  document.querySelectorAll('.tab').forEach((t) =>
-    t.addEventListener('click', () => switchTab(t.dataset.tab))
-  );
+  // Bagian halaman dipilih dari sidebar (admin.html#people, #promo, ...)
+  window.addEventListener('hashchange', () => switchTab(location.hash.slice(1)));
+  switchTab(location.hash.slice(1));
 
   // Target
   $('t-month').addEventListener('change', loadTargetMonth);
@@ -108,9 +108,12 @@ async function login(e) {
 }
 
 function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((t) =>
-    t.classList.toggle('active', t.dataset.tab === name)
-  );
+  if (!TABS.includes(name)) name = TABS[0];
+  const titles = ['Target Bulanan', 'Orang & Posisi', 'Promo', 'Data Sales', 'Export'];
+  $('admin-section').textContent = titles[TABS.indexOf(name)];
+  document.querySelectorAll('.sb-link').forEach((l) =>
+    l.classList.toggle('active', l.getAttribute('href') === 'admin.html#' + name));
+  document.body.classList.remove('sb-open');
   TABS.forEach((n) => $('tab-' + n).classList.toggle('hidden', n !== name));
 }
 
