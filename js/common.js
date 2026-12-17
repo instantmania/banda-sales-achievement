@@ -125,6 +125,11 @@ const ICON = {
   leader: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.7 3.5 5.5"/>'),
   minilab: svg('<path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/><path d="m8 20 3-3 2 2 1.5-1.5L16 19"/>'),
   tim: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6 1.300 0 2.500.3 3.500.9M13 17l3 3 6-6"/>'),
+  'a-target': svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
+  'a-people': svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>'),
+  'a-promo': svg('<path d="M3 12V3h9l9 9-9 9z"/><circle cx="8" cy="8" r="1.500"/>'),
+  'a-sales': svg('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/>'),
+  'a-export': svg('<path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -142,10 +147,11 @@ const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
   { key: 'minilab', label: 'Minilab', auth: true, items: [['minilab', 'minilab.html', 'Ringkasan']] },
-  { key: 'admin', label: 'Admin', auth: true, items: [['admin', 'admin.html', 'Kelola data']] },
+  { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
 ];
 
 function renderNav(active) {
+  if (active === 'admin') active = 'a-' + (location.hash.slice(1) || 'target');
   const current = MENU.find((m) => m.items.some((i) => i[0] === active)) || MENU[0];
 
   $('nav').innerHTML = `
