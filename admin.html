@@ -248,6 +248,18 @@
             <p class="note" id="x-status" style="margin: 12px 0 0"></p>
           </div>
         </div>
+
+        <div class="card section">
+          <h2>Penilaian Leader</h2>
+          <div class="row">
+            <div class="field"><label for="xl-from">Dari bulan</label><input type="month" id="xl-from"></div>
+            <div class="field"><label for="xl-to">Sampai bulan</label><input type="month" id="xl-to"></div>
+          </div>
+          <div class="row">
+            <button class="btn" type="button" data-xl="xlsx">Unduh Excel</button>
+            <button class="btn ghost" type="button" data-xl="pdf">Unduh PDF</button>
+          </div>
+        </div>
       </div>
 
     </section>
@@ -322,6 +334,7 @@
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/export.js"></script>
+  <script src="js/export-leader.js"></script>
   <script src="js/account.js"></script>
   <script src="js/admin.js"></script>
 </body>
