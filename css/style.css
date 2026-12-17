@@ -334,3 +334,29 @@ body.is-deploy .sb-add { display: block; }
   .sb-link, .sb-add { justify-content: center; width: 44px; height: 44px; padding: 0; flex: none; }
   body.is-deploy .sb-add { font-size: 22px; }
 }
+
+/* ---------- Panel pengaturan (ringkas, menempel di sidebar) ---------- */
+.sb-me { cursor: default; }
+.side-wrap { background: rgba(14, 59, 59, 0.25); }
+.side {
+  top: 10px; bottom: 10px; left: 72px; width: 272px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 22px;
+  transform: translateX(-12px);
+}
+.side-close { padding: 4px 10px; font-size: 12px; }
+.side-head { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; justify-items: start; text-align: left; margin: 4px 0 14px; }
+.side-head .avatar { grid-row: span 3; }
+.side-head h2 { font-size: 15px; margin: 0; }
+.side-mail { grid-column: 1 / -1; margin-top: 4px; }
+.side details { border: 0; padding: 0; margin-bottom: 4px; }
+.side summary { list-style: none; padding: 10px 14px; border-radius: 999px; font-size: 14px; }
+.side summary::-webkit-details-marker { display: none; }
+.side details[open] > summary { background: #0e3b3b; color: #fff; }
+.side details[open] > summary .muted { color: inherit; }
+.side details form { padding: 0 4px 10px; }
+.side input { max-width: 100%; }
+.side .btn.block { border-radius: 999px; }
+
+@media (max-width: 800px) {
+  .side { left: 10px; width: min(272px, calc(100vw - 20px)); }
+}
