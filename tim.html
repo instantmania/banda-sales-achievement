@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nilai Tim | BANDA SALES ACHIEVEMENT</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+  <main class="container">
+    <h1 class="page-title">Nilai Tim</h1>
+    <div class="card empty hidden" id="n-guest">Silakan <a href="admin.html">login</a> dulu.</div>
+    <div id="n-area" class="hidden">
+      <div class="toolbar">
+        <div class="field"><label for="n-month">Bulan</label><input type="month" id="n-month"></div>
+        <div class="field"><label for="n-leader">Leader</label><select id="n-leader"></select></div>
+      </div>
+      <section class="section" id="n-form"></section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/tim.js"></script>
+</body>
+</html>
