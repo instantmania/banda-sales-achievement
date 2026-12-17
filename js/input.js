@@ -38,7 +38,7 @@ function fillPersonSelect() {
   let html = '<option value="">Pilih nama…</option>';
   positions.forEach((pos) => {
     const group = list.filter((p) => p.position_id === pos.id);
-    if (!group.length) return;
+    if (pos.is_sales === false || !group.length) return;
     html += `<optgroup label="${escapeHtml(pos.name)}">`
       + group.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
       + '</optgroup>';
