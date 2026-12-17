@@ -27,7 +27,7 @@ async function init() {
 
   $('h-person').innerHTML = positions.map((pos) => {
     const group = people.filter((p) => p.position_id === pos.id);
-    if (!group.length) return '';
+    if (pos.is_sales === false || !group.length) return '';
     return `<optgroup label="${escapeHtml(pos.name)}">`
       + group.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
       + '</optgroup>';
