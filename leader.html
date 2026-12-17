@@ -10,11 +10,31 @@
   <header id="nav" class="site-header"></header>
   <main class="container">
     <h1 class="page-title">Leader</h1>
-    <div class="card empty">Segera hadir.</div>
+    <div class="card empty hidden" id="l-guest">Silakan <a href="admin.html">login</a> dulu.</div>
+    <div id="l-area" class="hidden">
+      <div class="field"><label for="l-month">Bulan</label><input type="month" id="l-month"></div>
+      <section class="section" id="l-summary"></section>
+      <section class="section hidden" id="l-manage">
+        <div class="card">
+          <h2>Atur tim</h2>
+          <form id="move-form" class="toolbar">
+            <div class="field"><label for="m-person">Anggota</label><select id="m-person" required></select></div>
+            <div class="field"><label for="m-leader">Pindah ke</label><select id="m-leader"></select></div>
+            <div class="field"><label for="m-date">Berlaku mulai</label><input type="date" id="m-date" required></div>
+            <button class="btn" type="submit">Simpan</button>
+          </form>
+          <div class="table-wrap" id="m-history"></div>
+        </div>
+        <div class="card section">
+          <h2>Peran akun</h2>
+          <div class="table-wrap" id="m-roles"></div>
+        </div>
+      </section>
+    </div>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
-  <script>renderNav('leader');</script>
+  <script src="js/leader.js"></script>
 </body>
 </html>
