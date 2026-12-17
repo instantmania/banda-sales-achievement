@@ -151,7 +151,7 @@ async function loadTargetMonth() {
 }
 
 function renderShares(shares) {
-  $('t-shares').innerHTML = positions.map((p) => {
+  $('t-shares').innerHTML = positions.filter((p) => p.is_sales !== false).map((p) => {
     const s = shares.find((x) => x.position_id === p.id);
     return `
       <div class="field">
@@ -178,7 +178,7 @@ function computeTargets() {
 
   const rows = [];
   const emptyPositions = [];
-  positions.forEach((pos) => {
+  positions.filter((pos) => pos.is_sales !== false).forEach((pos) => {
     const group = active.filter((p) => p.position_id === pos.id);
     const share = shares[pos.id] || 0;
     if (!group.length) {
@@ -269,6 +269,7 @@ function renderPositions() {
     ? positions.map((p) => `
         <div class="list-item">
           <span>${escapeHtml(p.name)}</span>
+          <button class="btn ghost small" data-toggle="${p.id}">${p.is_sales === false ? 'Non-penjualan' : 'Penjualan'}</button>
           <button class="btn ghost small" data-del="${p.id}">Hapus</button>
         </div>`).join('')
     : '<div class="empty">Belum ada posisi</div>';
@@ -282,7 +283,7 @@ async function addPosition(e) {
   e.preventDefault();
   const name = $('pos-name').value.trim();
   if (!name) return;
-  const { error } = await db.from('positions').insert({ name });
+  const { error } = await db.from('positions').insert({ name, is_sales: $('pos-sales').checked });
   if (error) {
     showToast(error.code === '23505' ? 'Posisi sudah ada' : 'Gagal menambah posisi');
     return;
@@ -295,6 +296,16 @@ async function addPosition(e) {
 }
 
 async function onPositionClick(e) {
+  const toggle = e.target.closest('[data-toggle]');
+  if (toggle) {
+    const pos = positions.find((p) => String(p.id) === toggle.dataset.toggle);
+    const res = await db.from('positions').update({ is_sales: pos.is_sales === false }).eq('id', pos.id);
+    if (res.error) return showToast('Gagal mengubah posisi');
+    positions = await getPositions();
+    renderPositions();
+    loadTargetMonth();
+    return;
+  }
   const btn = e.target.closest('[data-del]');
   if (!btn) return;
   if (!confirm('Hapus posisi ini?')) return;
