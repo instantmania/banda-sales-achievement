@@ -1,745 +1,327 @@
-let positions = [];
-let people = [];
-let promos = [];
-let salesMode = 'sales'; // 'sales' | 'promo'
-let salesRows = [];
-const TABS = ['target', 'people', 'promo', 'sales', 'export'];
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | BANDA SALES ACHIEVEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
 
-async function init() {
-  renderNav('admin');
-  bindMoneyInput($('t-total'));
-  bindMoneyInput($('es-amount'));
-  $('t-month').value = currentYM();
-  $('s-month').value = currentYM();
-  $('p-join').value = todayISO();
-  $('pr-start').value = todayISO();
+  <main class="container">
+    <!-- Login -->
+    <section id="login-view" class="narrow">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Admin</h1>
+          <p class="page-sub">Masuk untuk mengatur target dan data.</p>
+        </div>
+      </div>
+      <form id="login-form" class="card">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </div>
+        <button class="btn block" type="submit">Masuk</button>
+        <p class="error" id="login-error"></p>
+      </form>
+    </section>
 
-  $('login-form').addEventListener('submit', login);
-  document.querySelectorAll('.tab').forEach((t) =>
-    t.addEventListener('click', () => switchTab(t.dataset.tab))
-  );
+    <!-- Panel admin -->
+    <section id="panel-view" class="hidden">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title" id="admin-title">Admin</h1>
+          <p class="page-sub">Atur target, orang, promo, data sales, dan export.</p>
+        </div>
+        
+      </div>
 
-  // Target
-  $('t-month').addEventListener('change', loadTargetMonth);
-  $('t-total').addEventListener('input', updatePreview);
-  $('t-save').addEventListener('click', saveTarget);
+      <div class="tabs">
+        <button class="tab active" data-tab="target">Target Bulanan</button>
+        <button class="tab" data-tab="people">Orang &amp; Posisi</button>
+        <button class="tab" data-tab="promo">Promo</button>
+        <button class="tab" data-tab="sales">Data Sales</button>
+        <button class="tab" data-tab="export">Export</button>
+      </div>
 
-  // Orang & posisi
-  $('person-form').addEventListener('submit', savePerson);
-  $('p-cancel').addEventListener('click', resetPersonForm);
-  $('pos-form').addEventListener('submit', addPosition);
-  $('pos-list').addEventListener('click', onPositionClick);
-  $('people-list').addEventListener('click', onPeopleClick);
+      <!-- Tab: target -->
+      <div id="tab-target" class="grid grid-2">
+        <div class="card">
+          <h2>Target bulanan</h2>
+          <div class="field">
+            <label for="t-month">Bulan</label>
+            <input type="month" id="t-month">
+          </div>
+          <div class="field">
+            <label for="t-total">Target total (Rp)</label>
+            <input id="t-total" inputmode="numeric" placeholder="0">
+          </div>
+          <div id="t-shares"></div>
+          <p class="note" id="t-percent"></p>
+          <button class="btn block" id="t-save" type="button">Simpan Target</button>
+          <p class="note" id="t-note" style="margin: 12px 0 0"></p>
+        </div>
+        <div class="card">
+          <h2>Target per orang</h2>
+          <div class="table-wrap" id="t-preview"></div>
+          <div id="t-warn"></div>
+        </div>
+      </div>
 
-  // Promo
-  $('promo-form').addEventListener('submit', savePromo);
-  $('pr-cancel').addEventListener('click', resetPromoForm);
-  $('promo-list').addEventListener('click', onPromoClick);
-
-  // Data sales
-  $('s-mode-sales').addEventListener('click', () => setSalesMode('sales'));
-  $('s-mode-promo').addEventListener('click', () => setSalesMode('promo'));
-  $('s-month').addEventListener('change', loadSalesTab);
-  $('s-person').addEventListener('change', renderSalesList);
-  $('s-day').addEventListener('change', renderSalesList);
-  $('s-reset').addEventListener('click', () => {
-    $('s-person').value = '';
-    $('s-day').value = '';
-    renderSalesList();
-  });
-  $('s-list').addEventListener('click', onSalesClick);
-
-  // Popup koreksi
-  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
-  document.querySelectorAll('.modal').forEach((m) =>
-    m.addEventListener('click', (e) => { if (e.target === m) closeModals(); })
-  );
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
-  $('es-form').addEventListener('submit', saveSalesEdit);
-  $('ep-form').addEventListener('submit', savePromoEdit);
-
-  const { data } = await db.auth.getSession();
-  if (data.session) showPanel();
-  else showLogin();
-}
-
-/* ---------- Login ---------- */
-function showLogin() {
-  $('login-view').classList.remove('hidden');
-  $('panel-view').classList.add('hidden');
-}
-
-async function showPanel() {
-  $('login-view').classList.add('hidden');
-  $('panel-view').classList.remove('hidden');
-
-  await mountAccount();
-
-  try {
-    positions = await getPositions();
-    people = await getPeople();
-    promos = await getPromos();
-  } catch (e) {
-    console.error(e);
-    showToast('Gagal memuat data');
-    return;
-  }
-  renderPositions();
-  renderPeople();
-  await loadTargetMonth();
-  await loadPromoTab();
-  await loadSalesTab();
-  initExportTab(people, positions);
-}
-
-async function login(e) {
-  e.preventDefault();
-  $('login-error').textContent = '';
-  const { error } = await db.auth.signInWithPassword({
-    email: $('email').value.trim(),
-    password: $('password').value,
-  });
-  if (error) {
-    $('login-error').textContent = 'Email atau password salah.';
-    return;
-  }
-  $('password').value = '';
-  showPanel();
-}
-
-function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((t) =>
-    t.classList.toggle('active', t.dataset.tab === name)
-  );
-  TABS.forEach((n) => $('tab-' + n).classList.toggle('hidden', n !== name));
-}
-
-/* ======================= TARGET BULANAN ======================= */
-async function loadTargetMonth() {
-  const ym = $('t-month').value;
-  if (!ym) return;
-  const ms = monthStart(ym);
-
-  const [tRes, sRes] = await Promise.all([
-    db.from('monthly_targets').select('*').eq('month', ms).maybeSingle(),
-    db.from('position_shares').select('*').eq('month', ms),
-  ]);
-
-  let total = tRes.data ? Number(tRes.data.total_target) : null;
-  let shares = sRes.data || [];
-  let note = 'Target bulan ini sudah tersimpan.';
-
-  if (total === null) {
-    // Belum ada: isi otomatis dari bulan terakhir sebelumnya (belum disimpan)
-    const prev = await db.from('monthly_targets').select('*')
-      .lt('month', ms).order('month', { ascending: false }).limit(1);
-    if (prev.data && prev.data.length) {
-      const pm = prev.data[0].month;
-      total = Number(prev.data[0].total_target);
-      const ps = await db.from('position_shares').select('*').eq('month', pm);
-      shares = ps.data || [];
-      note = `Belum ada target untuk bulan ini. Nilai diisi dari ${monthLabel(pm.slice(0, 7))}. Klik Simpan untuk menetapkan.`;
-    } else {
-      note = 'Belum ada target untuk bulan ini.';
-    }
-  }
-
-  $('t-total').value = total ? formatNumber(total) : '';
-  renderShares(shares);
-  $('t-note').textContent = note;
-  updatePreview();
-}
-
-function renderShares(shares) {
-  $('t-shares').innerHTML = positions.map((p) => {
-    const s = shares.find((x) => x.position_id === p.id);
-    return `
-      <div class="field">
-        <label>Porsi ${escapeHtml(p.name)} (%)</label>
-        <input type="number" min="0" max="100" step="0.1" data-pos="${p.id}" value="${s ? s.percent : ''}">
-      </div>`;
-  }).join('');
-  $('t-shares').querySelectorAll('input').forEach((i) =>
-    i.addEventListener('input', updatePreview)
-  );
-}
-
-function computeTargets() {
-  const ym = $('t-month').value;
-  const total = parseMoney($('t-total').value);
-
-  const shares = {};
-  $('t-shares').querySelectorAll('input').forEach((i) => {
-    shares[i.dataset.pos] = Number(i.value) || 0;
-  });
-
-  // Orang yang aktif pada bulan tersebut (berdasarkan tanggal bergabung/keluar)
-  const active = people.filter((p) => isActiveInMonth(p, ym));
-
-  const rows = [];
-  const emptyPositions = [];
-  positions.forEach((pos) => {
-    const group = active.filter((p) => p.position_id === pos.id);
-    const share = shares[pos.id] || 0;
-    if (!group.length) {
-      if (share > 0) emptyPositions.push(pos.name);
-      return;
-    }
-    const pool = (total * share) / 100;
-    group.forEach((p) => rows.push({ person: p, position: pos, target: Math.round(pool / group.length) }));
-  });
-
-  return { rows, total, shares, emptyPositions };
-}
-
-function updatePreview() {
-  if (!$('t-month').value) return;
-  const { rows, shares, emptyPositions } = computeTargets();
-  const sum = Object.values(shares).reduce((a, b) => a + b, 0);
-
-  $('t-percent').textContent = `Total pembagian: ${fmtPct(sum)}`;
-  $('t-percent').style.color = Math.abs(sum - 100) < 0.001 ? '' : 'var(--terra)';
-
-  if (!rows.length) {
-    $('t-preview').innerHTML = '<div class="empty">Belum ada orang aktif di bulan ini.</div>';
-  } else {
-    const sumTarget = rows.reduce((a, r) => a + r.target, 0);
-    $('t-preview').innerHTML = `
-      <table>
-        <thead><tr><th>Nama</th><th>Posisi</th><th class="num">Target</th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr>
-              <td>${escapeHtml(r.person.name)}</td>
-              <td><span class="badge">${escapeHtml(r.position.name)}</span></td>
-              <td class="num">${rupiah(r.target)}</td>
-            </tr>`).join('')}
-          <tr>
-            <td colspan="2"><strong>Total</strong></td>
-            <td class="num"><strong>${rupiah(sumTarget)}</strong></td>
-          </tr>
-        </tbody>
-      </table>`;
-  }
-
-  $('t-warn').innerHTML = emptyPositions.length
-    ? `<div class="warn">Posisi ${emptyPositions.map(escapeHtml).join(', ')} punya porsi tapi belum ada orang aktif, jadi porsinya belum terbagi.</div>`
-    : '';
-}
-
-async function saveTarget() {
-  const ym = $('t-month').value;
-  if (!ym) return showToast('Pilih bulan dulu');
-  const { rows, total, shares } = computeTargets();
-  const sum = Object.values(shares).reduce((a, b) => a + b, 0);
-
-  if (!total) return showToast('Isi target total dulu');
-  if (Math.abs(sum - 100) > 0.001) return showToast('Total pembagian harus 100%');
-
-  const ms = monthStart(ym);
-  try {
-    let r = await db.from('monthly_targets').upsert({ month: ms, total_target: total });
-    if (r.error) throw r.error;
-
-    r = await db.from('position_shares').upsert(
-      positions.map((p) => ({ month: ms, position_id: p.id, percent: shares[p.id] || 0 }))
-    );
-    if (r.error) throw r.error;
-
-    r = await db.from('person_targets').delete().eq('month', ms);
-    if (r.error) throw r.error;
-
-    if (rows.length) {
-      r = await db.from('person_targets').insert(
-        rows.map((x) => ({ month: ms, person_id: x.person.id, target: x.target }))
-      );
-      if (r.error) throw r.error;
-    }
-    $('t-note').textContent = 'Target bulan ini sudah tersimpan.';
-    showToast('Target tersimpan');
-  } catch (e) {
-    console.error(e);
-    showToast('Gagal menyimpan: ' + e.message);
-  }
-}
-
-/* ======================= POSISI ======================= */
-function renderPositions() {
-  $('pos-list').innerHTML = positions.length
-    ? positions.map((p) => `
-        <div class="list-item">
-          <span>${escapeHtml(p.name)}</span>
-          <button class="btn ghost small" data-del="${p.id}">Hapus</button>
-        </div>`).join('')
-    : '<div class="empty">Belum ada posisi</div>';
-
-  $('p-position').innerHTML = positions.map((p) =>
-    `<option value="${p.id}">${escapeHtml(p.name)}</option>`
-  ).join('');
-}
-
-async function addPosition(e) {
-  e.preventDefault();
-  const name = $('pos-name').value.trim();
-  if (!name) return;
-  const { error } = await db.from('positions').insert({ name });
-  if (error) {
-    showToast(error.code === '23505' ? 'Posisi sudah ada' : 'Gagal menambah posisi');
-    return;
-  }
-  $('pos-name').value = '';
-  positions = await getPositions();
-  renderPositions();
-  renderPeople();
-  loadTargetMonth();
-}
-
-async function onPositionClick(e) {
-  const btn = e.target.closest('[data-del]');
-  if (!btn) return;
-  if (!confirm('Hapus posisi ini?')) return;
-  const { error } = await db.from('positions').delete().eq('id', btn.dataset.del);
-  if (error) {
-    showToast('Tidak bisa dihapus, posisi sudah dipakai');
-    return;
-  }
-  positions = await getPositions();
-  renderPositions();
-  renderPeople();
-  loadTargetMonth();
-}
-
-/* ======================= ORANG ======================= */
-function renderPeople() {
-  const order = (id) => positions.findIndex((p) => p.id === id);
-  const list = [...people].sort((a, b) =>
-    order(a.position_id) - order(b.position_id) || a.name.localeCompare(b.name)
-  );
-  const today = todayISO();
-
-  if (!list.length) {
-    $('people-list').innerHTML = '<div class="empty">Belum ada orang. Tambahkan lewat form di atas.</div>';
-    return;
-  }
-
-  $('people-list').innerHTML = `
-    <table>
-      <thead>
-        <tr><th>Nama</th><th>Posisi</th><th>Bergabung</th><th>Keluar</th><th>Status</th><th>File foto</th><th></th></tr>
-      </thead>
-      <tbody>
-        ${list.map((p) => {
-          const pos = positions.find((x) => x.id === p.position_id);
-          const aktif = isActiveOn(p, today);
-          return `
-            <tr>
-              <td><div class="who">${avatarHTML(p.name, 'sm')}<span>${escapeHtml(p.name)}</span></div></td>
-              <td><span class="badge">${escapeHtml(pos ? pos.name : '-')}</span></td>
-              <td>${fmtDate(p.join_date)}</td>
-              <td>${fmtDate(p.end_date)}</td>
-              <td>${aktif ? 'Aktif' : '<span class="muted">Tidak aktif</span>'}</td>
-              <td class="muted">${escapeHtml(slugify(p.name))}.jpg</td>
-              <td>
-                <div class="actions">
-                  <button class="btn ghost small" data-edit="${p.id}">Edit</button>
-                  <button class="btn ghost small" data-del="${p.id}">Hapus</button>
+      <!-- Tab: orang & posisi -->
+      <div id="tab-people" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2 id="p-form-title">Tambah orang</h2>
+            <form id="person-form">
+              <input type="hidden" id="p-id">
+              <div class="field">
+                <label for="p-name">Nama</label>
+                <input id="p-name" required>
+              </div>
+              <div class="field">
+                <label for="p-position">Posisi</label>
+                <select id="p-position"></select>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="p-join">Tanggal bergabung</label>
+                  <input type="date" id="p-join" required>
                 </div>
-              </td>
-            </tr>`;
-        }).join('')}
-      </tbody>
-    </table>`;
-}
-
-function resetPersonForm() {
-  $('p-id').value = '';
-  $('p-name').value = '';
-  $('p-end').value = '';
-  $('p-join').value = todayISO();
-  $('p-form-title').textContent = 'Tambah orang';
-  $('p-cancel').classList.add('hidden');
-}
-
-async function savePerson(e) {
-  e.preventDefault();
-  const payload = {
-    name: $('p-name').value.trim(),
-    position_id: Number($('p-position').value),
-    join_date: $('p-join').value,
-    end_date: $('p-end').value || null,
-  };
-  if (!payload.name || !payload.position_id || !payload.join_date) {
-    return showToast('Lengkapi data dulu');
-  }
-  const id = $('p-id').value;
-  const { error } = id
-    ? await db.from('people').update(payload).eq('id', id)
-    : await db.from('people').insert(payload);
-  if (error) {
-    console.error(error);
-    return showToast('Gagal menyimpan');
-  }
-  showToast('Tersimpan');
-  people = await getPeople();
-  renderPeople();
-  resetPersonForm();
-  updatePreview();
-  fillSalesPersonSelect();
-  initExportTab(people, positions);
-}
-
-async function onPeopleClick(e) {
-  const edit = e.target.closest('[data-edit]');
-  const del = e.target.closest('[data-del]');
-
-  if (edit) {
-    const p = people.find((x) => x.id === Number(edit.dataset.edit));
-    if (!p) return;
-    $('p-id').value = p.id;
-    $('p-name').value = p.name;
-    $('p-position').value = p.position_id;
-    $('p-join').value = p.join_date;
-    $('p-end').value = p.end_date || '';
-    $('p-form-title').textContent = 'Edit orang';
-    $('p-cancel').classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  if (del) {
-    if (!confirm('Hapus orang ini?')) return;
-    const { error } = await db.from('people').delete().eq('id', del.dataset.del);
-    if (error) {
-      showToast('Tidak bisa dihapus karena sudah punya data sales. Isi tanggal keluar saja.');
-      return;
-    }
-    people = await getPeople();
-    renderPeople();
-    updatePreview();
-    fillSalesPersonSelect();
-    initExportTab(people, positions);
-  }
-}
-
-/* ======================= PROMO ======================= */
-async function loadPromoTab() {
-  try {
-    promos = await getPromos();
-    const rows = await fetchAll(() => db.from('promo_sales').select('promo_id,qty').order('id'));
-    const sold = {};
-    rows.forEach((r) => { sold[r.promo_id] = (sold[r.promo_id] || 0) + Number(r.qty); });
-    renderPromos(sold);
-  } catch (e) {
-    console.error(e);
-    showToast('Gagal memuat promo');
-  }
-}
-
-function renderPromos(sold) {
-  if (!promos.length) {
-    $('promo-list').innerHTML = '<div class="empty">Belum ada produk promo.</div>';
-    return;
-  }
-  const label = { aktif: 'Aktif', belum: 'Belum mulai', berakhir: 'Berakhir' };
-  $('promo-list').innerHTML = `
-    <table>
-      <thead>
-        <tr><th>Produk</th><th>Berlaku</th><th>Status</th><th class="num">Terjual</th><th class="num">Target</th><th></th></tr>
-      </thead>
-      <tbody>
-        ${promos.map((p) => {
-          const st = promoStatus(p);
-          return `
-            <tr>
-              <td>${escapeHtml(p.product_name)}</td>
-              <td>${fmtDate(p.start_date)} - ${fmtDate(p.end_date)}</td>
-              <td><span class="badge ${st === 'aktif' ? 'promo' : 'off'}">${label[st]}</span></td>
-              <td class="num">${formatNumber(sold[p.id] || 0)} pcs</td>
-              <td class="num">${p.target_qty ? formatNumber(p.target_qty) + ' pcs' : '-'}</td>
-              <td>
-                <div class="actions">
-                  <button class="btn ghost small" data-edit="${p.id}">Edit</button>
-                  <button class="btn ghost small" data-del="${p.id}">Hapus</button>
+                <div class="field">
+                  <label for="p-end">Tanggal keluar</label>
+                  <input type="date" id="p-end">
                 </div>
-              </td>
-            </tr>`;
-        }).join('')}
-      </tbody>
-    </table>`;
-}
+              </div>
+              <div class="actions" style="justify-content: flex-start">
+                <button class="btn" type="submit">Simpan</button>
+                <button class="btn ghost hidden" type="button" id="p-cancel">Batal</button>
+              </div>
+            </form>
+          </div>
 
-function resetPromoForm() {
-  $('pr-id').value = '';
-  $('pr-name').value = '';
-  $('pr-target').value = '';
-  $('pr-start').value = todayISO();
-  $('pr-end').value = '';
-  $('pr-form-title').textContent = 'Tambah produk promo';
-  $('pr-cancel').classList.add('hidden');
-}
+          <div class="card">
+            <h2>Posisi</h2>
+            <div id="pos-list"></div>
+            <form id="pos-form" class="row" style="margin-top: 14px">
+              <input id="pos-name" placeholder="Nama posisi baru" required>
+              <button class="btn" type="submit" style="flex: 0 0 auto">Tambah</button>
+            </form>
+          </div>
+        </div>
 
-async function savePromo(e) {
-  e.preventDefault();
-  const name = $('pr-name').value.trim();
-  const start = $('pr-start').value;
-  const end = $('pr-end').value;
-  const target = Math.floor(Number($('pr-target').value)) || null;
+        <div class="card section">
+          <h2>Daftar orang</h2>
+          <p class="note">Foto diunggah langsung ke GitHub di folder <strong>img/avatars/</strong> dengan nama file seperti kolom "File foto". Kalau foto belum ada, yang tampil huruf pertama nama.</p>
+          <div class="table-wrap" id="people-list"></div>
+        </div>
+      </div>
 
-  if (!name || !start || !end) return showToast('Lengkapi nama dan masa berlaku');
-  if (end < start) return showToast('Tanggal berakhir harus sama atau setelah tanggal mulai');
+      <!-- Tab: promo -->
+      <div id="tab-promo" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2 id="pr-form-title">Tambah produk promo</h2>
+            <form id="promo-form">
+              <input type="hidden" id="pr-id">
+              <div class="field">
+                <label for="pr-name">Nama produk promo</label>
+                <input id="pr-name" required placeholder="mis. Produk ABC">
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="pr-start">Berlaku mulai</label>
+                  <input type="date" id="pr-start" required>
+                </div>
+                <div class="field">
+                  <label for="pr-end">Berlaku sampai</label>
+                  <input type="date" id="pr-end" required>
+                </div>
+              </div>
+              <div class="field">
+                <label for="pr-target">Target quantity (opsional)</label>
+                <input type="number" id="pr-target" min="1" inputmode="numeric" placeholder="Kosongkan jika tanpa target">
+              </div>
+              <div class="actions" style="justify-content: flex-start">
+                <button class="btn" type="submit">Simpan</button>
+                <button class="btn ghost hidden" type="button" id="pr-cancel">Batal</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Cara kerja promo</h2>
+            <p class="note">Produk promo yang masih berlaku otomatis muncul di halaman Input, dan hilang sendiri setelah tanggal berakhir. Orang sales hanya mengisi quantity. Perpanjang promo dengan menekan Edit lalu mengubah tanggal berakhir.</p>
+          </div>
+        </div>
 
-  const payload = { product_name: name, start_date: start, end_date: end, target_qty: target };
-  const id = $('pr-id').value;
-  const { error } = id
-    ? await db.from('promos').update(payload).eq('id', id)
-    : await db.from('promos').insert(payload);
-  if (error) {
-    console.error(error);
-    return showToast('Gagal menyimpan promo');
-  }
-  showToast('Promo tersimpan');
-  resetPromoForm();
-  await loadPromoTab();
-}
+        <div class="card section">
+          <h2>Daftar produk promo</h2>
+          <div class="table-wrap" id="promo-list"></div>
+        </div>
+      </div>
 
-async function onPromoClick(e) {
-  const edit = e.target.closest('[data-edit]');
-  const del = e.target.closest('[data-del]');
+      <!-- Tab: data sales -->
+      <div id="tab-sales" class="hidden">
+        <div class="card">
+          <div class="seg" style="max-width: 300px; margin-bottom: 16px">
+            <button type="button" id="s-mode-sales" class="active">Penjualan</button>
+            <button type="button" id="s-mode-promo">Promo</button>
+          </div>
+          <div class="toolbar" style="margin-bottom: 16px">
+            <div class="field">
+              <label for="s-month">Bulan</label>
+              <input type="month" id="s-month">
+            </div>
+            <div class="field">
+              <label for="s-person">Nama</label>
+              <select id="s-person"><option value="">Semua orang</option></select>
+            </div>
+            <div class="field">
+              <label for="s-day">Tanggal (opsional)</label>
+              <input type="date" id="s-day">
+            </div>
+            <button class="btn ghost" id="s-reset" type="button">Reset filter</button>
+          </div>
+          <p class="note" id="s-summary"></p>
+          <div class="table-wrap" id="s-list"></div>
+        </div>
+      </div>
 
-  if (edit) {
-    const p = promos.find((x) => x.id === Number(edit.dataset.edit));
-    if (!p) return;
-    $('pr-id').value = p.id;
-    $('pr-name').value = p.product_name;
-    $('pr-start').value = p.start_date;
-    $('pr-end').value = p.end_date;
-    $('pr-target').value = p.target_qty || '';
-    $('pr-form-title').textContent = 'Edit produk promo';
-    $('pr-cancel').classList.remove('hidden');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+      <!-- Tab: export -->
+      <div id="tab-export" class="hidden">
+        <div class="grid grid-2">
+          <div class="card">
+            <h2>Pilih data</h2>
+            <div class="field">
+              <label>Format</label>
+              <div class="seg">
+                <button type="button" id="x-fmt-xlsx" class="active">Excel</button>
+                <button type="button" id="x-fmt-pdf">PDF</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Periode</label>
+              <div class="chips">
+                <button class="btn ghost small" type="button" data-preset="today">Hari ini</button>
+                <button class="btn ghost small" type="button" data-preset="week">Minggu ini</button>
+                <button class="btn ghost small" type="button" data-preset="month">Bulan ini</button>
+                <button class="btn ghost small" type="button" data-preset="lastmonth">Bulan lalu</button>
+              </div>
+              <div class="row">
+                <div class="field" style="margin-bottom: 0">
+                  <label for="x-from">Dari tanggal</label>
+                  <input type="date" id="x-from">
+                </div>
+                <div class="field" style="margin-bottom: 0">
+                  <label for="x-to">Sampai tanggal</label>
+                  <input type="date" id="x-to">
+                </div>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom: 0">
+              <label for="x-person">Siapa</label>
+              <select id="x-person"><option value="">Semua orang</option></select>
+            </div>
+          </div>
 
-  if (del) {
-    if (!confirm('Hapus produk promo ini?')) return;
-    const { error } = await db.from('promos').delete().eq('id', del.dataset.del);
-    if (error) {
-      showToast('Tidak bisa dihapus karena sudah ada penjualannya. Ubah tanggal berakhir saja.');
-      return;
-    }
-    showToast('Promo dihapus');
-    await loadPromoTab();
-  }
-}
+          <div class="card">
+            <h2>Isi laporan</h2>
+            <label class="check"><input type="checkbox" id="x-all" checked> Semua data</label>
+            <label class="check"><input type="checkbox" id="x-ringkasan" checked> Ringkasan realisasi vs target</label>
+            <label class="check"><input type="checkbox" id="x-harian" checked> Penjualan harian</label>
+            <label class="check"><input type="checkbox" id="x-promo" checked> Penjualan produk promo</label>
+            <label class="check hidden" id="x-perorang-wrap">
+              <input type="checkbox" id="x-perorang" checked> PDF satu halaman per orang (lembar pencapaian dengan foto)
+            </label>
+            <p class="note">Excel menampilkan target periode (proporsional jumlah hari). PDF menampilkan target per hari. Foto di PDF dibuat bulat.</p>
+            <button class="btn block" id="x-run" type="button">Unduh</button>
+            <p class="note" id="x-status" style="margin: 12px 0 0"></p>
+          </div>
+        </div>
+      </div>
 
-/* ======================= DATA SALES (KOREKSI) ======================= */
-function setSalesMode(mode) {
-  salesMode = mode;
-  $('s-mode-sales').classList.toggle('active', mode === 'sales');
-  $('s-mode-promo').classList.toggle('active', mode === 'promo');
-  loadSalesTab();
-}
+    </section>
+  </main>
 
-function fillSalesPersonSelect() {
-  const sel = $('s-person');
-  const current = sel.value;
-  const sorted = [...people].sort((a, b) => a.name.localeCompare(b.name));
-  sel.innerHTML = '<option value="">Semua orang</option>'
-    + sorted.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-  sel.value = current;
-}
+  <!-- Popup koreksi penjualan -->
+  <div class="modal hidden" id="modal-sales" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2>Koreksi penjualan</h2>
+      <p class="note" id="es-meta"></p>
+      <form id="es-form">
+        <input type="hidden" id="es-id">
+        <div class="row">
+          <div class="field">
+            <label for="es-date">Tanggal</label>
+            <input type="date" id="es-date" required>
+          </div>
+          <div class="field">
+            <label for="es-person">Nama</label>
+            <select id="es-person" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="es-amount">Total transaksi (Rp)</label>
+          <input id="es-amount" inputmode="numeric" required>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-close>Batal</button>
+          <button class="btn" type="submit" id="es-save">Simpan koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-async function loadSalesTab() {
-  const ym = $('s-month').value;
-  if (!ym) return;
-  const from = monthStart(ym);
-  const to = monthEnd(ym);
-  try {
-    salesRows = salesMode === 'sales'
-      ? await getSalesRange(from, to)
-      : await getPromoSalesRange(from, to);
-  } catch (e) {
-    console.error(e);
-    return showToast('Gagal memuat data');
-  }
-  salesRows.sort((a, b) => b.sale_date.localeCompare(a.sale_date) || b.id - a.id);
-  fillSalesPersonSelect();
-  renderSalesList();
-}
+  <!-- Popup koreksi promo -->
+  <div class="modal hidden" id="modal-promo" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h2>Koreksi penjualan promo</h2>
+      <p class="note" id="ep-meta"></p>
+      <form id="ep-form">
+        <input type="hidden" id="ep-id">
+        <div class="row">
+          <div class="field">
+            <label for="ep-date">Tanggal</label>
+            <input type="date" id="ep-date" required>
+          </div>
+          <div class="field">
+            <label for="ep-person">Nama</label>
+            <select id="ep-person" required></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ep-promo">Produk promo</label>
+          <select id="ep-promo" required></select>
+        </div>
+        <div class="field">
+          <label for="ep-qty">Quantity</label>
+          <input id="ep-qty" type="number" min="1" inputmode="numeric" required>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-close>Batal</button>
+          <button class="btn" type="submit" id="ep-save">Simpan koreksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-function renderSalesList() {
-  const personId = $('s-person').value;
-  const day = $('s-day').value;
-  const rows = salesRows.filter((r) =>
-    (!personId || String(r.person_id) === personId) && (!day || r.sale_date === day)
-  );
-
-  if (!rows.length) {
-    $('s-summary').textContent = '';
-    $('s-list').innerHTML = '<div class="empty">Tidak ada data untuk filter ini.</div>';
-    return;
-  }
-
-  const names = Object.fromEntries(people.map((p) => [p.id, p.name]));
-  const promoName = Object.fromEntries(promos.map((p) => [p.id, p.product_name]));
-  const fmtTime = (iso) => new Date(iso).toLocaleString('id-ID', {
-    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-  });
-  const actions = (r) => `
-    <div class="actions">
-      <button class="btn ghost small" data-edit="${r.id}">Koreksi</button>
-      <button class="btn ghost small" data-del="${r.id}">Hapus</button>
-    </div>`;
-
-  if (salesMode === 'sales') {
-    const total = rows.reduce((a, r) => a + Number(r.amount), 0);
-    $('s-summary').textContent = `${rows.length} data · Total ${rupiah(total)}`;
-    $('s-list').innerHTML = `
-      <table>
-        <thead><tr><th>Tanggal</th><th>Nama</th><th class="num">Nominal</th><th>Diinput</th><th></th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr>
-              <td>${fmtDate(r.sale_date)}</td>
-              <td>${escapeHtml(names[r.person_id] || '-')}</td>
-              <td class="num">${rupiah(r.amount)}</td>
-              <td class="muted">${r.created_at ? fmtTime(r.created_at) : '-'}</td>
-              <td>${actions(r)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-  } else {
-    const qty = rows.reduce((a, r) => a + Number(r.qty), 0);
-    $('s-summary').textContent = `${rows.length} data · Total ${formatNumber(qty)} pcs`;
-    $('s-list').innerHTML = `
-      <table>
-        <thead><tr><th>Tanggal</th><th>Nama</th><th>Produk promo</th><th class="num">Qty</th><th>Diinput</th><th></th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `
-            <tr>
-              <td>${fmtDate(r.sale_date)}</td>
-              <td>${escapeHtml(names[r.person_id] || '-')}</td>
-              <td>${escapeHtml(promoName[r.promo_id] || '-')}</td>
-              <td class="num">${formatNumber(r.qty)}</td>
-              <td class="muted">${r.created_at ? fmtTime(r.created_at) : '-'}</td>
-              <td>${actions(r)}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-  }
-}
-
-function personOptions() {
-  return [...people].sort((a, b) => a.name.localeCompare(b.name))
-    .map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-}
-
-const metaText = (r) => (r.created_at
-  ? 'Diinput pada ' + new Date(r.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-  : '');
-
-function openSalesEditor(id) {
-  const r = salesRows.find((x) => String(x.id) === String(id));
-  if (!r) return;
-  $('es-person').innerHTML = personOptions();
-  $('es-id').value = r.id;
-  $('es-date').value = r.sale_date;
-  $('es-person').value = r.person_id;
-  $('es-amount').value = formatNumber(r.amount);
-  $('es-meta').textContent = metaText(r);
-  $('modal-sales').classList.remove('hidden');
-}
-
-function openPromoEditor(id) {
-  const r = salesRows.find((x) => String(x.id) === String(id));
-  if (!r) return;
-  $('ep-person').innerHTML = personOptions();
-  $('ep-promo').innerHTML = promos.map((p) =>
-    `<option value="${p.id}">${escapeHtml(p.product_name)} (${fmtDate(p.start_date)} - ${fmtDate(p.end_date)})</option>`
-  ).join('');
-  $('ep-id').value = r.id;
-  $('ep-date').value = r.sale_date;
-  $('ep-person').value = r.person_id;
-  $('ep-promo').value = r.promo_id;
-  $('ep-qty').value = r.qty;
-  $('ep-meta').textContent = metaText(r);
-  $('modal-promo').classList.remove('hidden');
-}
-
-function closeModals() {
-  $('modal-sales').classList.add('hidden');
-  $('modal-promo').classList.add('hidden');
-}
-
-async function onSalesClick(e) {
-  const edit = e.target.closest('[data-edit]');
-  const del = e.target.closest('[data-del]');
-
-  if (edit) {
-    if (salesMode === 'sales') openSalesEditor(edit.dataset.edit);
-    else openPromoEditor(edit.dataset.edit);
-  }
-
-  if (del) {
-    if (!confirm('Hapus data ini? Tindakan ini tidak bisa dibatalkan.')) return;
-    const table = salesMode === 'sales' ? 'sales_entries' : 'promo_sales';
-    const { data, error } = await db.from(table).delete().eq('id', del.dataset.del).select();
-    if (error || !data || !data.length) {
-      console.error(error);
-      return showToast('Gagal menghapus. Coba login ulang.');
-    }
-    showToast('Data dihapus');
-    loadSalesTab();
-    if (salesMode === 'promo') loadPromoTab();
-  }
-}
-
-async function saveSalesEdit(e) {
-  e.preventDefault();
-  const amount = parseMoney($('es-amount').value);
-  if (!amount) return showToast('Isi total transaksi');
-
-  const payload = {
-    sale_date: $('es-date').value,
-    person_id: Number($('es-person').value),
-    amount,
-  };
-  $('es-save').disabled = true;
-  const { data, error } = await db.from('sales_entries')
-    .update(payload).eq('id', $('es-id').value).select();
-  $('es-save').disabled = false;
-
-  if (error || !data || !data.length) {
-    console.error(error);
-    return showToast('Gagal menyimpan. Coba login ulang.');
-  }
-  closeModals();
-  showToast('Koreksi tersimpan');
-  loadSalesTab();
-}
-
-async function savePromoEdit(e) {
-  e.preventDefault();
-  const qty = Math.floor(Number($('ep-qty').value));
-  if (!qty || qty < 1) return showToast('Isi quantity');
-
-  const payload = {
-    sale_date: $('ep-date').value,
-    person_id: Number($('ep-person').value),
-    promo_id: Number($('ep-promo').value),
-    qty,
-  };
-  $('ep-save').disabled = true;
-  const { data, error } = await db.from('promo_sales')
-    .update(payload).eq('id', $('ep-id').value).select();
-  $('ep-save').disabled = false;
-
-  if (error || !data || !data.length) {
-    console.error(error);
-    return showToast('Gagal menyimpan. Coba login ulang.');
-  }
-  closeModals();
-  showToast('Koreksi tersimpan');
-  loadSalesTab();
-  loadPromoTab();
-}
-
-init();
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
