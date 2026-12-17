@@ -360,3 +360,10 @@ body.is-deploy .sb-add { display: block; }
 @media (max-width: 800px) {
   .side { left: 10px; width: min(272px, calc(100vw - 20px)); }
 }
+
+/* ---------- Penilaian ---------- */
+.kpi { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.kpi-scale { display: flex; gap: 6px; }
+.kpi-scale button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: inherit; font-weight: 700; cursor: pointer; }
+.kpi-scale button.on { background: #0e3b3b; color: #fff; }
+.kpi-scale button:disabled { cursor: default; }
