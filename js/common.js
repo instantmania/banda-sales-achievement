@@ -123,7 +123,9 @@ const svg = (d) => `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" 
 const ICON = {
   sales: svg('<path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>'),
   leader: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.7 3.5 5.5"/>'),
-  minilab: svg('<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>'),
+  minilab: svg('<path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/><path d="m8 20 3-3 2 2 1.5-1.5L16 19"/>'),
+  ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
   dashboard: svg('<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>'),
   compare: svg('<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>'),
@@ -173,7 +175,7 @@ function renderNav(active) {
   const show = (m) => {
     bar.querySelector('.sb-title').textContent = m.label;
     $('sb-sub').innerHTML = m.items.map(([key, href, label]) =>
-      `<a class="sb-link ${key === active ? 'active' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key] || ICON[m.key]}<span>${label}</span></a>`).join('');
+      `<a class="sb-link ${key === active ? 'active' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key === 'leader' || key === 'minilab' ? 'ringkasan' : key] || ICON[m.key]}<span>${label}</span></a>`).join('');
     bar.querySelectorAll('[data-menu]').forEach((b) => b.classList.toggle('active', b.dataset.menu === m.key));
   };
   show(current);
