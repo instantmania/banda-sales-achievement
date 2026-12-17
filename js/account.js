@@ -72,9 +72,20 @@ async function mountAccount() {
     </aside>`;
   document.body.appendChild(wrap);
 
-  const slot = $('account-slot');
-  slot.innerHTML = '<button type="button" class="ava-btn" aria-label="Buka menu akun"></button>';
-  slot.firstChild.addEventListener('click', () => wrap.classList.add('open'));
+  document.body.classList.add('logged-in');
+  const openSide = () => {
+    document.body.classList.remove('sb-open');
+    wrap.classList.add('open');
+  };
+  $('sb-ava').onclick = openSide;
+  $('sb-gear').onclick = openSide;
+  document.body.classList.toggle('is-deploy', role === 'deploy');
+  $('sb-add').onclick = () => {
+    openSide();
+    $('ac-manage').open = true;
+    $('nw-name').focus({ preventScroll: true });
+    $('ac-manage').scrollIntoView();
+  };
 
   wrap.addEventListener('click', onSideClick);
   $('ac-photo').addEventListener('submit', savePhoto);
@@ -95,8 +106,8 @@ function paintAccount(role = $('side-head').dataset.role) {
     <h2>${escapeHtml(name)}</h2>
     <span class="badge">${escapeHtml(role)}</span>
     <div class="muted side-mail">${escapeHtml(acUser.email)}</div>`;
-  $('account-slot').firstChild.innerHTML = acAvatar(name, url);
-  $('admin-title').textContent = name;
+  $('sb-ava').innerHTML = acAvatar(name, url);
+  if ($('admin-title')) $('admin-title').textContent = name;
   $('ac-name').value = name;
 }
 
