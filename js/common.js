@@ -129,7 +129,7 @@ const ICON = {
   compare: svg('<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>'),
   input: svg('<circle cx="12" cy="12" r="9.5"/><path d="M8 12h8M12 8v8"/>'),
   history: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2"/>'),
-  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.36a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>'),
   login: svg('<path d="M15 3h5v18h-5M10 17l5-5-5-5M15 12H3"/>'),
   menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
 };
@@ -161,7 +161,7 @@ function renderNav(active) {
       ${MENU.map((m) => `<button type="button" class="sb-btn ${m === current ? 'active' : ''} ${m.auth ? 'sb-auth' : ''}" data-menu="${m.key}" title="${m.label}" aria-label="${m.label}">${ICON[m.key]}</button>`).join('')}
       <button type="button" class="sb-btn sb-auth sb-bottom" id="sb-gear" title="Pengaturan" aria-label="Pengaturan">${ICON.gear}</button>
       <a class="sb-btn sb-guest sb-bottom" href="admin.html" title="Login" aria-label="Login">${ICON.login}</a>
-      <button type="button" class="sb-btn sb-auth" id="sb-ava" aria-label="Akun"></button>
+      <div class="sb-btn sb-auth sb-me" id="sb-ava"></div>
     </div>
     <div class="sb-panel">
       <button type="button" class="sb-add" id="sb-add" title="Tambah akun">+<span> Tambah akun</span></button>
