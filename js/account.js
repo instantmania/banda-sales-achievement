@@ -98,7 +98,6 @@ function paintAccount(role = $('side-head').dataset.role) {
   $('account-slot').firstChild.innerHTML = acAvatar(name, url);
   $('admin-title').textContent = name;
   $('ac-name').value = name;
-  setNavName(name);
 }
 
 async function onSideClick(e) {
