@@ -137,7 +137,7 @@ const ICON = {
 // auth: hanya tampil setelah login
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
-  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan']] },
+  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian']] },
   { key: 'minilab', label: 'Minilab', auth: true, items: [['minilab', 'minilab.html', 'Ringkasan']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['admin', 'admin.html', 'Kelola data']] },
 ];
