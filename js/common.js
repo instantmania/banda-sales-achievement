@@ -124,6 +124,7 @@ const ICON = {
   sales: svg('<path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>'),
   leader: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2.2.8 3.5 2.7 3.5 5.5"/>'),
   minilab: svg('<path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z"/><path d="m8 20 3-3 2 2 1.5-1.5L16 19"/>'),
+  tim: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6 1.300 0 2.500.3 3.500.9M13 17l3 3 6-6"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -139,7 +140,7 @@ const ICON = {
 // auth: hanya tampil setelah login
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
-  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian']] },
+  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
   { key: 'minilab', label: 'Minilab', auth: true, items: [['minilab', 'minilab.html', 'Ringkasan']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['admin', 'admin.html', 'Kelola data']] },
 ];
