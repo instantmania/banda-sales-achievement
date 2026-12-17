@@ -362,6 +362,8 @@ body.is-deploy .sb-add { display: block; }
 }
 
 /* ---------- Penilaian ---------- */
+.member { margin-bottom: 10px; }
+.member summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
 .kpi { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .kpi-scale { display: flex; gap: 6px; }
 .kpi-scale button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: inherit; font-weight: 700; cursor: pointer; }
