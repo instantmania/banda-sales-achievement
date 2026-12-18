@@ -130,6 +130,7 @@ const ICON = {
   'a-promo': svg('<path d="M3 12V3h9l9 9-9 9z"/><circle cx="8" cy="8" r="1.500"/>'),
   'a-sales': svg('<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/>'),
   'a-export': svg('<path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/>'),
+  akun: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -147,6 +148,7 @@ const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
   { key: 'minilab', label: 'Minilab', auth: true, items: [['minilab', 'minilab.html', 'Ringkasan']] },
+  { key: 'setting', label: 'Pengaturan', hidden: true, items: [['akun', 'pengaturan.html', 'Kelola akun']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
 ];
 
@@ -158,6 +160,11 @@ function renderNav(active) {
     <div class="header-inner">
       <button type="button" class="sb-toggle" aria-label="Buka menu">${ICON.menu}</button>
       <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
+      <div class="hd-user">
+        <span class="hd-name sb-auth" id="hd-name"></span>
+        <button type="button" class="hd-ava sb-auth" id="sb-ava" aria-label="Akun"></button>
+        <a class="hd-login sb-guest" href="admin.html" title="Login" aria-label="Login">${ICON.login}</a>
+      </div>
     </div>`;
 
   const back = document.createElement('div');
@@ -167,13 +174,11 @@ function renderNav(active) {
   bar.setAttribute('aria-label', 'Menu utama');
   bar.innerHTML = `
     <div class="sb-rail">
-      ${MENU.map((m) => `<button type="button" class="sb-btn ${m === current ? 'active' : ''} ${m.auth ? 'sb-auth' : ''}" data-menu="${m.key}" title="${m.label}" aria-label="${m.label}">${ICON[m.key]}</button>`).join('')}
-      <button type="button" class="sb-btn sb-auth sb-bottom" id="sb-gear" title="Pengaturan" aria-label="Pengaturan">${ICON.gear}</button>
-      <a class="sb-btn sb-guest sb-bottom" href="admin.html" title="Login" aria-label="Login">${ICON.login}</a>
-      <div class="sb-btn sb-auth sb-me" id="sb-ava"></div>
+      ${MENU.filter((m) => !m.hidden).map((m) => `<button type="button" class="sb-btn ${m === current ? 'active' : ''} ${m.auth ? 'sb-auth' : ''}" data-menu="${m.key}" title="${m.label}" aria-label="${m.label}">${ICON[m.key]}</button>`).join('')}
+      <a class="sb-btn sb-deploy sb-bottom ${current.key === 'setting' ? 'active' : ''}" href="pengaturan.html" title="Pengaturan" aria-label="Pengaturan">${ICON.gear}</a>
     </div>
     <div class="sb-panel">
-      <button type="button" class="sb-add" id="sb-add" title="Tambah akun">+<span> Tambah akun</span></button>
+      <a class="sb-add" href="pengaturan.html#tambah" title="Tambah akun">+<span> Tambah akun</span></a>
       <div class="sb-title"></div>
       <div id="sb-sub"></div>
     </div>`;
