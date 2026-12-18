@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pengaturan | BANDA SALES ACHIEVEMENT</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="nav" class="site-header"></header>
+  <main class="container">
+    <h1 class="page-title">Kelola akun</h1>
+    <div class="card empty hidden" id="s-deny">Halaman ini hanya untuk akun deploy.</div>
+    <div id="s-area" class="hidden">
+      <div class="card" id="tambah">
+        <h2>Tambah akun</h2>
+        <form id="s-create" class="toolbar">
+          <div class="field"><label for="nw-name">Nama akun</label><input type="text" id="nw-name" maxlength="60" required></div>
+          <div class="field"><label for="nw-email">Email</label><input type="email" id="nw-email" required autocomplete="off"></div>
+          <div class="field"><label for="nw-pass">Password awal (min. 8)</label><input type="password" id="nw-pass" required minlength="8" autocomplete="new-password"></div>
+          <button class="btn" type="submit">Tambah Leader</button>
+        </form>
+        <p class="note">Akun baru berperan Leader. Peran bisa diubah di daftar bawah.</p>
+      </div>
+      <section class="section" id="s-list"></section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/akun.js"></script>
+</body>
+</html>
