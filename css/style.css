@@ -380,3 +380,16 @@ body.is-deploy .sb-add { display: block; }
   .sb-add { justify-content: center; }
   body.is-deploy .sb-add { font-size: 14px; }
 }
+
+/* ---------- Ava di header kanan, panel akun dari kanan ---------- */
+.hd-user { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hd-name { font-size: 14px; font-weight: 600; }
+.hd-ava, .hd-login { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: grid; place-items: center; border-radius: 50%; }
+.sb-deploy, .sb-add { display: none; }
+body.is-deploy .sb-deploy { display: grid; }
+body.is-deploy a.sb-add { display: block; text-align: center; text-decoration: none; color: inherit; }
+.side { left: auto; right: 10px; transform: translateX(calc(100% + 24px)); }
+@media (max-width: 800px) {
+  .hd-name { display: none; }
+  .side { left: auto; right: 10px; width: min(272px, calc(100vw - 20px)); }
+}
