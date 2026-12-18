@@ -16,7 +16,6 @@ async function init() {
     $('l-manage').classList.remove('hidden');
     $('move-form').addEventListener('submit', move);
     $('m-history').addEventListener('click', removeRow);
-    $('m-roles').addEventListener('change', setRole);
     await loadAccounts();
   }
   load();
@@ -30,11 +29,6 @@ async function loadAccounts() {
   $('m-leader').innerHTML = '<option value="">Keluarkan dari tim</option>'
     + accounts.filter((u) => u.role === 'admin')
       .map((u) => `<option value="${u.id}" data-name="${escapeHtml(label(u))}">${escapeHtml(label(u))}</option>`).join('');
-  $('m-roles').innerHTML = `<table><tbody>${accounts.filter((u) => u.role !== 'deploy').map((u) => `
-    <tr><td>${escapeHtml(label(u))}</td><td><select data-user="${u.id}">
-      <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Leader</option>
-      <option value="spv" ${u.role === 'spv' ? 'selected' : ''}>Supervisor</option>
-    </select></td></tr>`).join('')}</tbody></table>`;
 }
 
 async function load() {
@@ -132,12 +126,6 @@ async function removeRow(e) {
   const { error } = await db.from('team_history').delete().eq('id', id);
   if (error) return showToast(error.message);
   load();
-}
-
-async function setRole(e) {
-  const { error } = await db.rpc('set_staff_role', { p_user: e.target.dataset.user, p_role: e.target.value });
-  showToast(error ? error.message : 'Peran disimpan');
-  loadAccounts();
 }
 
 init();
