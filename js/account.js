@@ -59,17 +59,6 @@ async function mountAccount() {
         </form>
       </details>
 
-      ${role === 'deploy' ? `
-      <details id="ac-manage">
-        <summary>Kelola akun</summary>
-        <form id="ac-create">
-          <div class="field"><label for="nw-name">Nama akun</label><input type="text" id="nw-name" maxlength="60" required></div>
-          <div class="field"><label for="nw-email">Email</label><input type="email" id="nw-email" required autocomplete="off"></div>
-          <div class="field"><label for="nw-pass">Password awal (min. 8)</label><input type="password" id="nw-pass" required minlength="8" autocomplete="new-password"></div>
-          <button class="btn block" type="submit">Tambah Leader</button>
-        </form>
-        <div id="ac-users"></div>
-      </details>` : ''}
 
       <button class="btn terra block side-out" type="button" data-side="logout">Keluar</button>
     </aside>`;
@@ -80,23 +69,13 @@ async function mountAccount() {
     document.body.classList.remove('sb-open');
     wrap.classList.add('open');
   };
-  $('sb-gear').onclick = openSide;
+  $('sb-ava').onclick = openSide;
   document.body.classList.toggle('is-deploy', role === 'deploy');
-  $('sb-add').onclick = () => {
-    openSide();
-    $('ac-manage').open = true;
-    $('nw-name').focus({ preventScroll: true });
-    $('ac-manage').scrollIntoView();
-  };
 
   wrap.addEventListener('click', onSideClick);
   $('ac-photo').addEventListener('submit', savePhoto);
   $('ac-rename').addEventListener('submit', saveName);
   $('ac-pass').addEventListener('submit', savePassword);
-  if (role === 'deploy') {
-    $('ac-create').addEventListener('submit', createUser);
-    $('ac-manage').addEventListener('toggle', () => { if ($('ac-manage').open) loadUsers(); });
-  }
   paintAccount(role);
 }
 
@@ -109,6 +88,7 @@ function paintAccount(role = $('side-head').dataset.role) {
     <span class="badge">${escapeHtml(acRole(role))}</span>
     <div class="muted side-mail">${escapeHtml(acUser.email)}</div>`;
   $('sb-ava').innerHTML = acAvatar(name, url);
+  $('hd-name').textContent = name;
   if ($('admin-title')) $('admin-title').textContent = name;
   $('ac-name').value = name;
 }
@@ -120,8 +100,6 @@ async function onSideClick(e) {
     await db.auth.signOut();
     return location.reload();
   }
-  const btn = e.target.closest('[data-act]');
-  if (btn) userAction(btn);
 }
 
 async function updateMe(data, done) {
@@ -173,65 +151,3 @@ async function savePassword(e) {
   showToast('Password diganti');
 }
 
-/* ---------- Khusus deploy (lewat fungsi server manage-users) ---------- */
-async function callManage(body) {
-  const { data, error } = await db.functions.invoke('manage-users', { body });
-  if (!error) return data;
-  let msg = error.message + ' (cek apakah fungsi manage-users sudah di-deploy)';
-  try {
-    const j = await error.context.json();
-    msg = j.error || j.message || msg;
-  } catch (e) { /* pakai pesan bawaan */ }
-  throw new Error(msg);
-}
-
-async function loadUsers() {
-  try {
-    acUsers = (await callManage({ action: 'list' })).users;
-  } catch (e) {
-    $('ac-users').innerHTML = `<div class="warn">${escapeHtml(e.message)}</div>`;
-    return;
-  }
-  $('ac-users').innerHTML = acUsers.filter((u) => u.id !== acUser.id).map((u) => `
-    <details class="side-user" data-id="${u.id}">
-      <summary>${acAvatar(u.name || u.email, u.avatar_url, 'sm')}<span>${escapeHtml(u.name || u.email)}<br><small class="muted">${escapeHtml(acRole(u.role))} · ${escapeHtml(u.email)}</small></span></summary>
-      ${u.role === 'deploy' ? '<p class="note">Akun deploy hanya bisa diubah dari Supabase.</p>' : `
-      <div class="field"><input type="text" data-name placeholder="Nama akun" maxlength="60" value="${escapeHtml(u.name || '')}"></div>
-      <button class="btn ghost small" type="button" data-act="rename">Simpan nama</button>
-      <div class="field"><input type="password" data-pass placeholder="Password baru (min. 8)" autocomplete="new-password"></div>
-      <button class="btn ghost small" type="button" data-act="reset">Reset password</button>
-      <button class="btn ghost small" type="button" data-act="clear_avatar">Hapus foto</button>
-      <button class="btn terra small" type="button" data-act="delete">Hapus akun</button>`}
-    </details>`).join('') || '<div class="empty">Belum ada akun lain.</div>';
-}
-
-async function createUser(e) {
-  e.preventDefault();
-  try {
-    await callManage({ action: 'create', name: $('nw-name').value, email: $('nw-email').value, password: $('nw-pass').value });
-    $('ac-create').reset();
-    showToast('Akun Leader dibuat');
-    loadUsers();
-  } catch (err) {
-    showToast(err.message);
-  }
-}
-
-async function userAction(btn) {
-  const box = btn.closest('.side-user');
-  const action = btn.dataset.act;
-  const body = { action, id: box.dataset.id };
-  if (action === 'rename') body.name = box.querySelector('[data-name]').value.trim();
-  if (action === 'reset') {
-    body.password = box.querySelector('[data-pass]').value;
-    if (body.password.length < 8) return showToast('Password minimal 8 karakter');
-  }
-  if (action === 'delete' && !confirm('Hapus akun ini? Akun tidak bisa login lagi.')) return;
-  try {
-    await callManage(body);
-    showToast('Berhasil');
-    loadUsers();
-  } catch (err) {
-    showToast(err.message);
-  }
-}
