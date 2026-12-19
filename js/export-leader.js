@@ -77,9 +77,9 @@
       const leaders = Object.fromEntries(l.data.map((x) => [x.id, x.name]));
       const names = Object.fromEntries(people.map((x) => [x.id, x.name]));
       download(fmt, 'Penilaian Tim', `Penilaian-Tim_${from}_${to}`,
-        ['Bulan', 'Leader', 'Nama', 'Absensi', 'Attitude', 'Komunikasi', 'Teamwork', 'Nilai akhir'],
+        ['Bulan', 'Leader', 'Nama', 'Absensi', 'Attitude', 'Komunikasi', 'Teamwork', 'Nilai akhir', 'Catatan'],
         s.data.map((r) => [monthLabel(r.month.slice(0, 7)), leaders[r.leader_id] || '-', names[r.person_id] || '-',
-          r.scores.absensi, r.scores.attitude, r.scores.komunikasi, r.scores.teamwork, Number(r.final)]));
+          r.scores.absensi, r.scores.attitude, r.scores.komunikasi, r.scores.teamwork, Number(r.final), r.note || '']));
     } catch (e) {
       console.error(e);
       showToast('Gagal export: ' + e.message);
