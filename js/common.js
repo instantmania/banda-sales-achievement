@@ -149,12 +149,13 @@ const ICON = {
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
-  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html', 'Input Order'], ['hasil', 'minilab-hasil.html', 'Hasil Order', 'auth']] },
+  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order', 'auth']] },
   { key: 'setting', label: 'Pengaturan', hidden: true, items: [['akun', 'pengaturan.html', 'Kelola akun']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
 ];
 
 function renderNav(active) {
+  if (active === 'minilab') active = location.hash === '#hasil' ? 'hasil' : 'order';
   if (active === 'admin') active = 'a-' + (location.hash.slice(1) || 'target');
   const current = MENU.find((m) => m.items.some((i) => i[0] === active)) || MENU[0];
 
