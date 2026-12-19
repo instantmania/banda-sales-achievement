@@ -393,3 +393,10 @@ body.is-deploy a.sb-add { display: block; text-align: center; text-decoration: n
   .hd-name { display: none; }
   .side { left: auto; right: 10px; width: min(272px, calc(100vw - 20px)); }
 }
+
+/* ---------- Minilab ---------- */
+.stack-form { display: grid; gap: 14px; max-width: 460px; }
+.chart-box { position: relative; height: 260px; }
+.chart-box.tall { height: 320px; }
+.seg { flex-wrap: wrap; }
+.seg button { flex: 1 1 auto; }
