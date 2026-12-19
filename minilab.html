@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pengerjaan Order | BANDA SALES ACHIEVEMENT</title>
+  <title>Input Order | BANDA SALES ACHIEVEMENT</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -13,8 +13,8 @@
   <main class="container">
     <div class="page-head">
       <div>
-        <h1 class="page-title">Pengerjaan Order</h1>
-        <p class="page-sub">Laporan order yang dikerjakan tim Minilab.</p>
+        <h1 class="page-title">Input Order</h1>
+        <p class="page-sub">Catat order yang kamu kerjakan hari ini. Hari ada input dihitung sebagai hari masuk kerja.</p>
       </div>
     </div>
 
@@ -29,35 +29,9 @@
       </form>
     </div>
 
-    <div class="card section empty" id="o-guest">Laporan hanya bisa dilihat oleh akun yang login.</div>
-
-    <div id="o-report" class="hidden">
-      <div class="toolbar section">
-        <div class="field"><label for="o-month">Bulan</label><input type="month" id="o-month"></div>
-      </div>
-      <div class="grid grid-3" id="o-cards"></div>
-
-      <section class="section"><div class="card">
-        <h2>Komposisi jenis order</h2>
-        <div class="chart-box"><canvas id="ch-donut"></canvas></div>
-      </div></section>
-      <section class="section"><div class="card">
-        <h2>Order per hari</h2>
-        <div class="chart-box"><canvas id="ch-day"></canvas></div>
-      </div></section>
-      <section class="section"><div class="card">
-        <h2>Order per orang</h2>
-        <div class="chart-box tall"><canvas id="ch-person"></canvas></div>
-      </div></section>
-      <section class="section"><div class="card">
-        <h2>Riwayat input</h2>
-        <div class="table-wrap" id="o-list"></div>
-      </div></section>
-    </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/minilab.js"></script>
