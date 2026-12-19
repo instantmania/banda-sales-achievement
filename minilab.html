@@ -3,18 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Minilab | BANDA SALES ACHIEVEMENT</title>
+  <title>Pengerjaan Order | BANDA SALES ACHIEVEMENT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header id="nav" class="site-header"></header>
+
   <main class="container">
-    <h1 class="page-title">Minilab</h1>
-    <div class="card empty">Segera hadir.</div>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Pengerjaan Order</h1>
+        <p class="page-sub">Laporan order yang dikerjakan tim Minilab.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Input pengerjaan</h2>
+      <form id="o-form" class="stack-form">
+        <div class="field"><label for="o-person">Nama</label><select id="o-person" required></select></div>
+        <div class="field"><label for="o-date">Tanggal</label><input type="date" id="o-date" required></div>
+        <div class="field"><label>Jenis order</label><div class="seg" id="o-type"></div></div>
+        <div class="field"><label for="o-qty">Jumlah order</label><input type="number" id="o-qty" min="1" step="1" inputmode="numeric" required></div>
+        <button class="btn block" type="submit" id="o-submit">Simpan</button>
+      </form>
+    </div>
+
+    <div class="card section empty" id="o-guest">Laporan hanya bisa dilihat oleh akun yang login.</div>
+
+    <div id="o-report" class="hidden">
+      <div class="toolbar section">
+        <div class="field"><label for="o-month">Bulan</label><input type="month" id="o-month"></div>
+      </div>
+      <div class="grid grid-3" id="o-cards"></div>
+
+      <section class="section"><div class="card">
+        <h2>Komposisi jenis order</h2>
+        <div class="chart-box"><canvas id="ch-donut"></canvas></div>
+      </div></section>
+      <section class="section"><div class="card">
+        <h2>Order per hari</h2>
+        <div class="chart-box"><canvas id="ch-day"></canvas></div>
+      </div></section>
+      <section class="section"><div class="card">
+        <h2>Order per orang</h2>
+        <div class="chart-box tall"><canvas id="ch-person"></canvas></div>
+      </div></section>
+      <section class="section"><div class="card">
+        <h2>Riwayat input</h2>
+        <div class="table-wrap" id="o-list"></div>
+      </div></section>
+    </div>
   </main>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
-  <script>renderNav('minilab');</script>
+  <script src="js/minilab.js"></script>
 </body>
 </html>
