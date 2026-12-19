@@ -132,6 +132,7 @@ const ICON = {
   'a-export': svg('<path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/>'),
   akun: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6"/>'),
   order: svg('<path d="M9 3h6v3H9zM6 5H5v16h14V5h-1"/><path d="m9 14 2 2 4-4"/>'),
+  hasil: svg('<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M16 3.500A9 9 0 0 1 20.500 8H16z"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -148,7 +149,7 @@ const ICON = {
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
-  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html', 'Pengerjaan Order']] },
+  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html', 'Input Order'], ['hasil', 'minilab-hasil.html', 'Hasil Order', 'auth']] },
   { key: 'setting', label: 'Pengaturan', hidden: true, items: [['akun', 'pengaturan.html', 'Kelola akun']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
 ];
@@ -187,8 +188,8 @@ function renderNav(active) {
 
   const show = (m) => {
     bar.querySelector('.sb-title').textContent = m.label;
-    $('sb-sub').innerHTML = m.items.map(([key, href, label]) =>
-      `<a class="sb-link ${key === active ? 'active' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key === 'leader' ? 'ringkasan' : key] || ICON[m.key]}<span>${label}</span></a>`).join('');
+    $('sb-sub').innerHTML = m.items.map(([key, href, label, auth]) =>
+      `<a class="sb-link ${key === active ? 'active' : ''} ${auth ? 'sb-auth' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key === 'leader' ? 'ringkasan' : key] || ICON[m.key]}<span>${label}</span></a>`).join('');
     bar.querySelectorAll('[data-menu]').forEach((b) => b.classList.toggle('active', b.dataset.menu === m.key));
   };
   show(current);
