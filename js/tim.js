@@ -7,6 +7,7 @@ const KPI = [
 let canRate = false;
 let members = [];
 const draft = {}; // nilai yang dipilih per orang
+const notes = {}; // catatan per orang
 
 async function init() {
   renderNav('tim');
@@ -23,6 +24,9 @@ async function init() {
   $('n-month').addEventListener('change', load);
   $('n-leader').addEventListener('change', load);
   $('n-form').addEventListener('click', onClick);
+  $('n-form').addEventListener('input', (e) => {
+    if (e.target.matches('[data-note]')) notes[e.target.closest('[data-id]').dataset.id] = e.target.value;
+  });
   load();
 }
 
@@ -55,6 +59,7 @@ async function load() {
       const target = Number((t.data.find((x) => x.person_id === p.id) || {}).target || 0);
       const total = sales.filter((e) => e.person_id === p.id).reduce((a, e) => a + Number(e.amount), 0);
       draft[p.id] = saved ? { ...saved.scores } : {};
+      notes[p.id] = saved ? saved.note || '' : '';
       return {
         id: p.id, name: p.name, position: pos.name || '-',
         final: saved ? Number(saved.final) : null,
@@ -87,6 +92,8 @@ function render(openId) {
             <div class="kpi-scale">${[1, 2, 3, 4, 5].map((n) => `
               <button type="button" class="${draft[m.id][key] === n ? 'on' : ''}" data-kpi="${key}" data-score="${n}" ${canRate ? '' : 'disabled'}>${n}</button>`).join('')}</div>
           </div>`).join('')}
+        <div class="field"><label>Catatan (opsional)</label>
+          <input type="text" data-note maxlength="300" value="${escapeHtml(notes[m.id] || '')}" ${canRate ? '' : 'disabled'}></div>
         ${canRate ? '<button type="button" class="btn block" data-save>Simpan</button>' : ''}
       </details>`).join('');
 }
@@ -109,6 +116,7 @@ async function onClick(e) {
     leader_id: $('n-leader').value,
     scores: draft[id],
     final,
+    note: (notes[id] || '').trim(),
     updated_at: new Date().toISOString(),
   });
   b.disabled = false;
