@@ -4,14 +4,11 @@ const TYPES = [
   ['pas_photo_profile', 'Pas Photo Profile', '#e3b25c'],
 ];
 let people = [];
-let login = false;
 let type = TYPES[0][0];
-let charts = [];
 
 async function init() {
   renderNav('order');
   $('o-date').value = todayISO();
-  $('o-month').value = currentYM();
   $('o-type').innerHTML = TYPES.map(([key, label]) =>
     `<button type="button" data-type="${key}" class="${key === type ? 'active' : ''}">${label}</button>`).join('');
   $('o-type').addEventListener('click', (e) => {
@@ -35,13 +32,6 @@ async function init() {
   }
 
   $('o-form').addEventListener('submit', submit);
-  login = !!(await getRole());
-  if (!login) return;
-  $('o-guest').classList.add('hidden');
-  $('o-report').classList.remove('hidden');
-  $('o-month').addEventListener('change', loadReport);
-  $('o-list').addEventListener('click', removeRow);
-  loadReport();
 }
 
 async function submit(e) {
@@ -62,105 +52,6 @@ async function submit(e) {
   const label = TYPES.find((t) => t[0] === type)[1];
   showToast(`Tersimpan: ${label} x ${qty}`);
   $('o-qty').value = '';
-  if (login) loadReport();
-}
-
-async function loadReport() {
-  const ym = $('o-month').value;
-  if (!ym) return;
-  try {
-    const rows = await fetchAll(() => db.from('minilab_orders').select('*')
-      .gte('work_date', monthStart(ym)).lte('work_date', monthEnd(ym)).order('work_date').order('id'));
-    renderCards(rows);
-    renderCharts(rows, ym);
-    renderList(rows);
-  } catch (e) {
-    console.error(e);
-    showToast('Gagal memuat laporan');
-  }
-}
-
-const sumBy = (rows, fn) => rows.reduce((a, r) => a + (fn(r) ? Number(r.qty) : 0), 0);
-const nameOf = (id) => (people.find((p) => p.id === id) || {}).name || '-';
-
-function renderCards(rows) {
-  const total = sumBy(rows, () => true);
-  const today = sumBy(rows, (r) => r.work_date === todayISO());
-  const days = new Set(rows.map((r) => r.work_date)).size;
-  $('o-cards').innerHTML = `
-    <div class="card accent"><div class="label">Total order bulan ini</div><div class="stat">${formatNumber(total)}</div></div>
-    <div class="card"><div class="label">Hari ini</div><div class="stat">${formatNumber(today)}</div></div>
-    <div class="card"><div class="label">Rata-rata per hari kerja</div><div class="stat">${days ? (Math.round(total / days * 10) / 10).toLocaleString('id-ID') : '-'}</div>
-      <div class="stat-sub">${days} hari ada input</div></div>`;
-}
-
-function drawChart(id, config) {
-  const chart = new Chart($(id), config);
-  charts.push(chart);
-}
-
-function renderCharts(rows, ym) {
-  charts.forEach((c) => c.destroy());
-  charts = [];
-  const base = { responsive: true, maintainAspectRatio: false };
-
-  drawChart('ch-donut', {
-    type: 'doughnut',
-    data: {
-      labels: TYPES.map(([k, l]) => `${l}: ${formatNumber(sumBy(rows, (r) => r.order_type === k))}`),
-      datasets: [{ data: TYPES.map(([k]) => sumBy(rows, (r) => r.order_type === k)), backgroundColor: TYPES.map((t) => t[2]), borderWidth: 2 }],
-    },
-    options: { ...base, cutout: '62%', plugins: { legend: { position: 'bottom' } } },
-  });
-
-  const n = daysInMonth(ym);
-  drawChart('ch-day', {
-    type: 'bar',
-    data: {
-      labels: Array.from({ length: n }, (_, i) => i + 1),
-      datasets: TYPES.map(([k, l, color]) => ({
-        label: l, backgroundColor: color,
-        data: Array.from({ length: n }, (_, i) => sumBy(rows, (r) => r.order_type === k && r.work_date === `${ym}-${pad(i + 1)}`)),
-      })),
-    },
-    options: { ...base, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { position: 'bottom' } } },
-  });
-
-  const ids = [...new Set(rows.map((r) => r.person_id))];
-  ids.sort((a, b) => sumBy(rows, (r) => r.person_id === b) - sumBy(rows, (r) => r.person_id === a));
-  drawChart('ch-person', {
-    type: 'bar',
-    data: {
-      labels: ids.map(nameOf),
-      datasets: TYPES.map(([k, l, color]) => ({
-        label: l, backgroundColor: color, data: ids.map((id) => sumBy(rows, (r) => r.person_id === id && r.order_type === k)),
-      })),
-    },
-    options: { ...base, indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } },
-  });
-}
-
-function renderList(rows) {
-  const list = [...rows].reverse().slice(0, 50);
-  $('o-list').innerHTML = list.length ? `
-    <table>
-      <thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis order</th><th class="num">Jumlah</th><th></th></tr></thead>
-      <tbody>${list.map((r) => `
-        <tr><td>${fmtDate(r.work_date)}</td><td>${escapeHtml(nameOf(r.person_id))}</td>
-        <td>${escapeHtml((TYPES.find((t) => t[0] === r.order_type) || [])[1] || r.order_type)}</td>
-        <td class="num">${formatNumber(r.qty)}</td>
-        <td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td></tr>`).join('')}
-      </tbody>
-    </table>${rows.length > 50 ? '<p class="note">Menampilkan 50 input terbaru.</p>' : ''}`
-    : '<div class="empty">Belum ada input di bulan ini.</div>';
-}
-
-async function removeRow(e) {
-  const id = e.target.dataset.del;
-  if (!id || !confirm('Hapus input ini? Dipakai hanya untuk memperbaiki salah input.')) return;
-  const { error } = await db.from('minilab_orders').delete().eq('id', id);
-  if (error) return showToast(error.message);
-  loadReport();
 }
 
 init();
