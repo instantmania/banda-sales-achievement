@@ -1,11 +1,12 @@
 /* Laporan penilaian (tab Export di admin.html): PDF ringkas satu halaman & Excel berwarna */
 (() => {
-  const RGB = { low: [196, 117, 90], mid: [227, 178, 92], high: [14, 59, 59] };
-  const HEX = { low: 'FFC4755A', mid: 'FFE3B25C', high: 'FF0E3B3B' };
+  // Satu warna untuk tiap nilai 1-4
+  const RGB = { 1: [196, 117, 90], 2: [227, 178, 92], 3: [95, 158, 135], 4: [14, 59, 59] };
+  const HEX = { 1: 'FFC4755A', 2: 'FFE3B25C', 3: 'FF5F9E87', 4: 'FF0E3B3B' };
   const INK = [14, 59, 59];
   const MUTE = [140, 150, 150];
   const LINE = [232, 226, 218];
-  const tone = (v) => (v >= 3 ? 'high' : v >= 2 ? 'mid' : 'low');
+  const tone = (v) => (v < 1.5 ? 1 : v < 2.5 ? 2 : v < 3.5 ? 3 : 4);
   const num = (v) => (v == null ? '-' : v.toFixed(2).replace('.', ','));
   const short = (name) => name.split(' ')[0];
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
@@ -91,8 +92,8 @@
       doc.setFontSize(10);
       doc.setTextColor(...MUTE);
       doc.text(p.label, MX, 29);
-      [['low', '< 2'], ['mid', '2 - 2,9'], ['high', '3 - 4']].forEach(([t, txt], i) => {
-        const x = PW - MX - 90 + i * 30;
+      [[1, '1'], [2, '2'], [3, '3'], [4, '4']].forEach(([t, txt], i) => {
+        const x = PW - MX - 66 + i * 22;
         doc.setFillColor(...RGB[t]);
         doc.circle(x, 22, 1.8, 'F');
         doc.text(txt, x + 4, 23.4);
@@ -121,7 +122,7 @@
     const t = tone(v);
     doc.setFillColor(...RGB[t]);
     doc.circle(x, y - 0.8, 4, 'F');
-    doc.setTextColor(...(t === 'mid' ? INK : [255, 255, 255]));
+    doc.setTextColor(...(t === 2 ? INK : [255, 255, 255]));
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.text(v.toFixed(1).replace('.', ','), x, y + 0.5, { align: 'center' });
@@ -286,7 +287,7 @@
         const t = tone(cell.value);
         cell.numFmt = '0.00';
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEX[t] } };
-        cell.font = { bold: true, color: { argb: t === 'mid' ? 'FF0E3B3B' : 'FFFFFFFF' } };
+        cell.font = { bold: true, color: { argb: t === 2 ? 'FF0E3B3B' : 'FFFFFFFF' } };
       }
     });
   }
