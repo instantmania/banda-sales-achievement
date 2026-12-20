@@ -70,10 +70,10 @@ async function load() {
     scores = saved.data ? { ...saved.data.scores } : {};
     autoInfo = percent === null ? 'Belum ada target tim' : 'Realisasi ' + fmtPct(percent);
     items.filter((i) => i.thresholds).forEach((i) => {
-      // Batas [100,90,80,70] = nilai 5,4,3,2; di bawahnya 1
+      // Batas [100,90,80] = nilai 4,3,2; di bawahnya 1
       const at = percent === null ? -1 : i.thresholds.findIndex((x) => percent >= Number(x));
       if (percent === null) delete scores[i.id];
-      else scores[i.id] = at === -1 ? 1 : 5 - at;
+      else scores[i.id] = at === -1 ? 1 : 4 - at;
     });
     render(saved.data ? saved.data.note || '' : '');
   } catch (e) {
@@ -119,7 +119,7 @@ function render(note) {
         <div class="kpi">
           <div><strong>${escapeHtml(i.name)}</strong>
             <div class="muted">${Number(i.weight)}%${i.thresholds ? ' · otomatis · ' + autoInfo : ''}</div></div>
-          <div class="kpi-scale">${[1, 2, 3, 4, 5].map((n) => `
+          <div class="kpi-scale">${[1, 2, 3, 4].map((n) => `
             <button type="button" class="${scores[i.id] === n ? 'on' : ''}" data-item="${i.id}" data-score="${n}"
               ${!canRate || i.thresholds ? 'disabled' : ''}>${n}</button>`).join('')}</div>
         </div>`).join('')}
