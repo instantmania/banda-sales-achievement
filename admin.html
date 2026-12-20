@@ -192,6 +192,7 @@
 
       <!-- Tab: export -->
       <div id="tab-export" class="hidden">
+        <h2 class="section-title">Laporan sales</h2>
         <div class="grid grid-2">
           <div class="card">
             <h2>Pilih data</h2>
@@ -242,24 +243,30 @@
           </div>
         </div>
 
-        <div class="card section">
-          <h2>Penilaian Leader</h2>
+        <h2 class="section-title section">Laporan penilaian</h2>
+        <div class="card">
           <div class="row">
             <div class="field"><label for="xl-from">Dari bulan</label><input type="month" id="xl-from"></div>
             <div class="field"><label for="xl-to">Sampai bulan</label><input type="month" id="xl-to"></div>
           </div>
-          <div class="row">
-            <button class="btn" type="button" data-xl="xlsx">Unduh Excel</button>
-            <button class="btn ghost" type="button" data-xl="pdf">Unduh PDF</button>
-          </div>
-        </div>
-
-        <div class="card section">
-          <h2>Penilaian Tim</h2>
-          <p class="note">Memakai rentang bulan di atas.</p>
-          <div class="row">
-            <button class="btn" type="button" data-xt="xlsx">Unduh Excel</button>
-            <button class="btn ghost" type="button" data-xt="pdf">Unduh PDF</button>
+          <p class="note">Beberapa bulan dirata-rata. Excel juga memuat lembar rincian per bulan beserta catatan.</p>
+          <div class="export-tiles">
+            <div class="export-tile">
+              <strong>Penilaian Leader</strong>
+              <span class="muted">Semua leader dalam satu halaman, dinilai Supervisor</span>
+              <div class="row">
+                <button class="btn" type="button" data-xl="pdf">PDF</button>
+                <button class="btn ghost" type="button" data-xl="xlsx">Excel</button>
+              </div>
+            </div>
+            <div class="export-tile">
+              <strong>Penilaian Tim</strong>
+              <span class="muted">Semua anggota per tim, dinilai Leader</span>
+              <div class="row">
+                <button class="btn" type="button" data-xt="pdf">PDF</button>
+                <button class="btn ghost" type="button" data-xt="xlsx">Excel</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -331,6 +338,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   <script src="js/config.js"></script>
