@@ -400,3 +400,8 @@ body.is-deploy a.sb-add { display: block; text-align: center; text-decoration: n
 .chart-box.tall { height: 320px; }
 .seg { flex-wrap: wrap; }
 .seg button { flex: 1 1 auto; }
+
+/* ---------- Export ---------- */
+.export-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
+.export-tile { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; }
+.export-tile .row { margin-top: 8px; }
