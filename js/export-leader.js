@@ -151,9 +151,30 @@
     }
   }
 
-  function rowLine(doc, y) {
+  function rowLine(doc, y, extra = 0) {
     doc.setDrawColor(...LINE);
-    doc.line(MX, y + 5, PW - MX, y + 5);
+    doc.line(MX, y + 5 + extra, PW - MX, y + 5 + extra);
+  }
+
+  // Catatan: maksimal 2 baris di bawah nama, dipotong dengan ... bila panjang
+  const noteOf = (rows) => rows.filter((r) => r.note)
+    .map((r) => (rows.length > 1 ? monthLabel(r.month.slice(0, 7)) + ': ' : '') + r.note).join('  |  ');
+
+  function noteLines(doc, text) {
+    if (!text) return [];
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8);
+    let lines = doc.splitTextToSize('Catatan: ' + text, PW - 2 * MX - 12);
+    if (lines.length > 2) lines = [lines[0], lines[1].replace(/.{0,3}$/, '...')];
+    return lines;
+  }
+
+  function drawNotes(doc, y, lines) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8);
+    doc.setTextColor(...MUTE);
+    lines.forEach((t, i) => doc.text(t, MX + 10, y + 7.6 + i * 3.6));
+    return lines.length ? lines.length * 3.6 + 2.4 : 0;
   }
 
   function pdfLeader(d, p) {
@@ -161,8 +182,9 @@
     const gap = 20;
     const x0 = MX + 86;
     let y = pdfHead(doc, 'Penilaian Leader', p, d.kpis, x0, gap, true);
-    const line = (name, rank, scores, final, bold) => {
-      if (y > PH - 24) {
+    const line = (name, rank, scores, final, text) => {
+      const notes = noteLines(doc, text);
+      if (y > PH - 24 - notes.length * 4) {
         doc.addPage();
         y = pdfHead(doc, '', p, d.kpis, x0, gap, false);
       }
@@ -176,10 +198,11 @@
       doc.text(name, MX + 10, y + 0.5);
       d.kpis.forEach((k, i) => chip(doc, x0 + i * gap, y, scores[k.key]));
       bar(doc, y, final);
-      rowLine(doc, y);
-      y += 12;
+      const extra = drawNotes(doc, y, notes);
+      rowLine(doc, y, extra);
+      y += 12 + extra;
     };
-    d.items.forEach((it, i) => line(it.name, i + 1, it.scores, it.final));
+    d.items.forEach((it, i) => line(it.name, i + 1, it.scores, it.final, noteOf(it.rows)));
     const avg = {};
     d.kpis.forEach((k) => { avg[k.key] = mean(d.items.map((it) => it.scores[k.key]).filter((v) => v)); });
     doc.setDrawColor(...INK);
@@ -214,15 +237,17 @@
       doc.text(`${team.members.length} anggota  |  rata-rata ${num(team.final)}`, x0 - 12, y);
       y += 11;
       team.members.forEach((m) => {
-        room(12);
+        const notes = noteLines(doc, noteOf(m.rows));
+        room(12 + notes.length * 4);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(...INK);
         doc.text(m.name, MX + 10, y + 0.5);
         d.kpis.forEach((k, i) => chip(doc, x0 + i * gap, y, m.scores[k.key]));
         bar(doc, y, m.final);
-        rowLine(doc, y);
-        y += 11;
+        const extra = drawNotes(doc, y, notes);
+        rowLine(doc, y, extra);
+        y += 11 + extra;
       });
       y += 3;
     });
@@ -280,10 +305,11 @@
   async function xlsxLeader(d, p) {
     const wb = new ExcelJS.Workbook();
     const sum = wb.addWorksheet('Ringkasan');
-    sum.addRow(['Peringkat', 'Leader', ...d.kpis.map((k) => k.name), 'Nilai akhir']);
-    d.items.forEach((it, i) => sum.addRow([i + 1, it.name, ...d.kpis.map((k) => r2(it.scores[k.key])), r2(it.final)]));
-    sheetStyle(sum, [11, 22, ...d.kpis.map(() => 16), 13]);
+    sum.addRow(['Peringkat', 'Leader', ...d.kpis.map((k) => k.name), 'Nilai akhir', 'Catatan']);
+    d.items.forEach((it, i) => sum.addRow([i + 1, it.name, ...d.kpis.map((k) => r2(it.scores[k.key])), r2(it.final), noteOf(it.rows)]));
+    sheetStyle(sum, [11, 22, ...d.kpis.map(() => 16), 13, 50]);
     colorScores(sum, 3, 3 + d.kpis.length);
+    sum.eachRow((row, n) => { if (n > 1) row.getCell(4 + d.kpis.length).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true }; });
 
     const det = wb.addWorksheet('Per bulan');
     det.addRow(['Bulan', 'Leader', ...d.kpis.map((k) => k.name), 'Nilai akhir', 'Catatan']);
@@ -298,10 +324,11 @@
   async function xlsxTeam(d, p) {
     const wb = new ExcelJS.Workbook();
     const sum = wb.addWorksheet('Ringkasan');
-    sum.addRow(['Leader', 'Nama', ...d.kpis.map((k) => k.name), 'Nilai akhir']);
-    d.items.forEach((t) => t.members.forEach((m) => sum.addRow([t.name, m.name, ...d.kpis.map((k) => r2(m.scores[k.key])), r2(m.final)])));
-    sheetStyle(sum, [20, 22, ...d.kpis.map(() => 14), 13]);
+    sum.addRow(['Leader', 'Nama', ...d.kpis.map((k) => k.name), 'Nilai akhir', 'Catatan']);
+    d.items.forEach((t) => t.members.forEach((m) => sum.addRow([t.name, m.name, ...d.kpis.map((k) => r2(m.scores[k.key])), r2(m.final), noteOf(m.rows)])));
+    sheetStyle(sum, [20, 22, ...d.kpis.map(() => 14), 13, 50]);
     colorScores(sum, 3, 3 + d.kpis.length);
+    sum.eachRow((row, n) => { if (n > 1) row.getCell(4 + d.kpis.length).alignment = { vertical: 'middle', horizontal: 'left', wrapText: true }; });
 
     const det = wb.addWorksheet('Per bulan');
     det.addRow(['Bulan', 'Leader', 'Nama', ...d.kpis.map((k) => k.name), 'Nilai akhir', 'Catatan']);
