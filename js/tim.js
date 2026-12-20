@@ -89,7 +89,7 @@ function render(openId) {
         ${KPI.map(([key, label, desc]) => `
           <div class="kpi">
             <div><strong>${label}</strong><div class="muted">${desc}</div></div>
-            <div class="kpi-scale">${[1, 2, 3, 4, 5].map((n) => `
+            <div class="kpi-scale">${[1, 2, 3, 4].map((n) => `
               <button type="button" class="${draft[m.id][key] === n ? 'on' : ''}" data-kpi="${key}" data-score="${n}" ${canRate ? '' : 'disabled'}>${n}</button>`).join('')}</div>
           </div>`).join('')}
         <div class="field"><label>Catatan (opsional)</label>
