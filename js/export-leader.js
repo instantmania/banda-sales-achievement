@@ -5,7 +5,7 @@
   const INK = [14, 59, 59];
   const MUTE = [140, 150, 150];
   const LINE = [232, 226, 218];
-  const tone = (v) => (v >= 4 ? 'high' : v >= 3 ? 'mid' : 'low');
+  const tone = (v) => (v >= 3 ? 'high' : v >= 2 ? 'mid' : 'low');
   const num = (v) => (v == null ? '-' : v.toFixed(2).replace('.', ','));
   const short = (name) => name.split(' ')[0];
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
@@ -91,7 +91,7 @@
       doc.setFontSize(10);
       doc.setTextColor(...MUTE);
       doc.text(p.label, MX, 29);
-      [['low', '< 3'], ['mid', '3 - 3,9'], ['high', '4 - 5']].forEach(([t, txt], i) => {
+      [['low', '< 2'], ['mid', '2 - 2,9'], ['high', '3 - 4']].forEach(([t, txt], i) => {
         const x = PW - MX - 90 + i * 30;
         doc.setFillColor(...RGB[t]);
         doc.circle(x, 22, 1.8, 'F');
@@ -132,7 +132,7 @@
     doc.setFillColor(...LINE);
     doc.roundedRect(x, y - 2.4, 30, 2.6, 1.3, 1.3, 'F');
     doc.setFillColor(...INK);
-    if (v) doc.roundedRect(x, y - 2.4, Math.max(2.6, 30 * v / 5), 2.6, 1.3, 1.3, 'F');
+    if (v) doc.roundedRect(x, y - 2.4, Math.max(2.6, 30 * v / 4), 2.6, 1.3, 1.3, 'F');
     doc.setTextColor(...INK);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
