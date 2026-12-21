@@ -102,6 +102,8 @@ async function loadReport() {
 }
 
 const nameOf = (id) => (people.find((p) => p.id === id) || {}).name || '-';
+// Ava + nama (foto dari img/avatars/<nama>.jpg, kalau tidak ada tampil huruf pertama)
+const who = (id) => `<div class="who">${avatarHTML(nameOf(id), 'sm')}<span>${escapeHtml(nameOf(id))}</span></div>`;
 const avgText = (n) => (Math.round(n * 10) / 10).toLocaleString('id-ID');
 
 // Hari kerja = hari ada input. Satu orang di satu hari dihitung satu.
@@ -145,7 +147,7 @@ function renderAvg({ list, all }) {
       <thead><tr><th>Nama</th><th class="num">Hari kerja</th>${head}<th class="num">Total</th><th class="num">Rata-rata / hari</th></tr></thead>
       <tbody>
         ${list.map((p) => `
-          <tr><td>${escapeHtml(nameOf(p.id))}</td><td class="num">${p.days.size}</td>${cells(p.types)}
+          <tr><td>${who(p.id)}</td><td class="num">${p.days.size}</td>${cells(p.types)}
           <td class="num">${formatNumber(p.total)}</td><td class="num">${avgText(p.total / p.days.size)}</td></tr>`).join('')}
         <tr><td><strong>Seluruh tim</strong></td><td class="num"><strong>${all.personDays}</strong></td>${cells(all.types)}
           <td class="num"><strong>${formatNumber(all.total)}</strong></td><td class="num"><strong>${avgText(all.total / all.personDays)}</strong></td></tr>
@@ -203,7 +205,7 @@ function renderList(rows) {
     <table>
       <thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis order</th><th class="num">Jumlah</th><th></th></tr></thead>
       <tbody>${list.map((r) => `
-        <tr><td>${fmtDate(r.work_date)}</td><td>${escapeHtml(nameOf(r.person_id))}</td>
+        <tr><td>${fmtDate(r.work_date)}</td><td>${who(r.person_id)}</td>
         <td>${escapeHtml((TYPES.find((t) => t[0] === r.order_type) || [])[1] || r.order_type)}</td>
         <td class="num">${formatNumber(r.qty)}</td>
         <td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td></tr>`).join('')}
