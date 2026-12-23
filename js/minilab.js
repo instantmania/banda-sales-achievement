@@ -11,6 +11,7 @@ let people = [];
 let login = false;
 let type = TYPES[0][0];
 let charts = [];
+const PALETTE = ['#0e3b3b', '#c4755a', '#e3b25c', '#5f9e87', '#7a6a9e', '#4f86a8', '#a8574f', '#8a9a5b'];
 
 async function init() {
   renderNav('minilab');
@@ -167,11 +168,13 @@ function renderCharts(rows, { list }, ym) {
   const sum = (fn) => rows.reduce((a, r) => a + (fn(r) ? Number(r.qty) : 0), 0);
   const base = { responsive: true, maintainAspectRatio: false };
 
+  // Donat: komposisi pengerjaan per orang, lengkap dengan persentase
+  const totalAll = list.reduce((a, p) => a + p.total, 0);
   drawChart('ch-donut', {
     type: 'doughnut',
     data: {
-      labels: TYPES.map(([k, l]) => `${l}: ${formatNumber(sum((r) => r.order_type === k))}`),
-      datasets: [{ data: TYPES.map(([k]) => sum((r) => r.order_type === k)), backgroundColor: TYPES.map((t) => t[2]), borderWidth: 2 }],
+      labels: list.map((p) => `${nameOf(p.id)}: ${formatNumber(p.total)} (${fmtPct(pct(p.total, totalAll))})`),
+      datasets: [{ data: list.map((p) => p.total), backgroundColor: list.map((_, i) => PALETTE[i % PALETTE.length]), borderWidth: 2 }],
     },
     options: { ...base, cutout: '62%', plugins: { legend: { position: 'bottom' } } },
   });
