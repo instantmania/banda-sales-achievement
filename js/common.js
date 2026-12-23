@@ -1,5 +1,21 @@
 /* BANDA SALES ACHIEVEMENT - fungsi bersama (versi lengkap) */
 
+/* Ikon tab browser (file di folder img/) */
+(function addIcons() {
+  [
+    ['icon', 'img/favicon.svg', { type: 'image/svg+xml' }],
+    ['icon', 'img/icon-192.png', { type: 'image/png', sizes: '192x192' }],
+    ['apple-touch-icon', 'img/apple-touch-icon.png', {}],
+  ].forEach(([rel, href, attrs]) => {
+    const link = document.createElement('link');
+    link.rel = rel;
+    link.href = href;
+    Object.entries(attrs).forEach(([k, v]) => link.setAttribute(k, v));
+    document.head.appendChild(link);
+  });
+})();
+
+
 /* ---------- Dasar ---------- */
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
