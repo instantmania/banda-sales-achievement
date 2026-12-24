@@ -83,7 +83,7 @@ function render(openId) {
     + members.map((m) => `
       <details class="card member" data-id="${m.id}" ${m.id === openId ? 'open' : ''}>
         <summary>
-          <span><strong>${escapeHtml(m.name)}</strong><br><small class="muted">${escapeHtml(m.position)}${m.info ? ' · ' + m.info : ''}</small></span>
+          <span class="who">${avatarHTML(m.name, 'md')}<span><strong>${escapeHtml(m.name)}</strong><br><small class="muted">${escapeHtml(m.position)}${m.info ? ' · ' + m.info : ''}</small></span></span>
           <span>${m.final === null ? '<span class="muted">Belum dinilai</span>' : '<strong>' + m.final.toFixed(2) + '</strong>'}</span>
         </summary>
         ${KPI.map(([key, label, desc]) => `
