@@ -1,5 +1,14 @@
 /* Export Excel / PDF (khusus admin). Dipanggil dari tab Export di admin.html */
 
+// Jenis order Minilab (urutan dan warna sama dengan halaman Hasil Order)
+const X_ORDER_TYPES = [
+  ['pas_photo', 'Pas Photo', [14, 59, 59]],
+  ['job_application', 'Job Application', [196, 117, 90]],
+  ['pas_photo_profile', 'Pas Photo Profile', [227, 178, 92]],
+];
+const isMinilabPos = (pos) => !!pos && pos.name.trim().toLowerCase() === 'minilab';
+const avg1 = (n) => (Math.round(n * 10) / 10).toLocaleString('id-ID');
+
 let xFmt = 'xlsx';
 let xBound = false;
 
@@ -74,7 +83,7 @@ function periodTarget(personId, from, to, tmap) {
 }
 
 async function gatherExportData(from, to) {
-  const [positions, people, sales, promoSales, promos, tg] = await Promise.all([
+  const [positions, people, sales, promoSales, promos, tg, orders] = await Promise.all([
     getPositions(),
     getPeople(),
     getSalesRange(from, to),
@@ -82,6 +91,8 @@ async function gatherExportData(from, to) {
     getPromos(),
     db.from('person_targets').select('month,person_id,target')
       .gte('month', monthStart(from.slice(0, 7))).lte('month', monthStart(to.slice(0, 7))),
+    // Pengerjaan order Minilab; kalau tabelnya belum ada, laporan sales tetap jalan
+    fetchAll(() => db.from('minilab_orders').select('*').gte('work_date', from).lte('work_date', to).order('id')).catch(() => []),
   ]);
   if (tg.error) throw tg.error;
 
@@ -98,6 +109,8 @@ async function gatherExportData(from, to) {
       person: p, position: posMap[p.position_id],
       total: 0, daily: {}, salesRows: [],
       promoQty: 0, promoRows: [], promoByProduct: {},
+      isMinilab: isMinilabPos(posMap[p.position_id]),
+      orderTotal: 0, orderByType: {}, orderDaily: {}, workDays: 0, orderAvg: 0,
     };
   });
 
@@ -120,7 +133,20 @@ async function gatherExportData(from, to) {
     st.promoRows.push({ date: r.sale_date, product: name, qty: q });
   });
 
+  orders.forEach((o) => {
+    const st = stats[o.person_id];
+    if (!st) return;
+    const q = Number(o.qty);
+    st.orderTotal += q;
+    st.orderByType[o.order_type] = (st.orderByType[o.order_type] || 0) + q;
+    const day = (st.orderDaily[o.work_date] ||= {});
+    day[o.order_type] = (day[o.order_type] || 0) + q;
+  });
+
   Object.values(stats).forEach((st) => {
+    // Hari kerja = hari yang ada input pengerjaan
+    st.workDays = Object.keys(st.orderDaily).length;
+    st.orderAvg = st.workDays ? st.orderTotal / st.workDays : 0;
     st.target = periodTarget(st.person.id, from, to, tmap);
     st.pct = pct(st.total, st.target);
     // Target harian rata-rata pada periode (target bulanan / jumlah hari)
@@ -130,14 +156,16 @@ async function gatherExportData(from, to) {
   // Peringkat berdasarkan total sales pada periode
   const ranked = Object.values(stats).filter((st) => st.total > 0).sort((a, b) => b.total - a.total);
   ranked.forEach((st, i) => { st.rank = i + 1; });
+  const rankedOrders = Object.values(stats).filter((st) => st.orderTotal > 0).sort((a, b) => b.orderTotal - a.orderTotal);
+  rankedOrders.forEach((st, i) => { st.orderRank = i + 1; });
 
   const list = Object.values(stats)
-    .filter((st) => st.total > 0 || st.target > 0 || st.promoQty > 0)
+    .filter((st) => st.total > 0 || st.target > 0 || st.promoQty > 0 || st.orderTotal > 0)
     .sort((a, b) =>
       (posOrder[a.person.position_id] ?? 99) - (posOrder[b.person.position_id] ?? 99)
       || a.person.name.localeCompare(b.person.name));
 
-  return { from, to, positions, promos, promoMap, stats, list, tmap, rankedCount: ranked.length };
+  return { from, to, positions, promos, promoMap, stats, list, tmap, rankedCount: ranked.length, orderRankedCount: rankedOrders.length };
 }
 
 function selectPeople(data, personId) {
@@ -211,6 +239,8 @@ function addSheet(wb, name, rows, widths, fmts) {
 }
 
 function buildXlsx(data, opts, sel) {
+  const minilab = sel.filter((s) => s.isMinilab);
+  sel = sel.filter((s) => !s.isMinilab);
   const wb = XLSX.utils.book_new();
   const periode = `${fmtDate(data.from)} - ${fmtDate(data.to)}`;
 
@@ -221,7 +251,7 @@ function buildXlsx(data, opts, sel) {
     ['Catatan', 'Target pada periode tidak penuh sebulan dihitung proporsional jumlah hari.'],
   ]), 'Info');
 
-  if (opts.ringkasan) {
+  if (opts.ringkasan && sel.length) {
     const rows = [['Nama', 'Posisi', 'Total Sales', 'Target Periode', 'Realisasi', 'Peringkat Sales', 'Qty Promo']];
     sel.forEach((st) => rows.push([
       st.person.name, st.position ? st.position.name : '-', st.total, st.target,
@@ -233,7 +263,7 @@ function buildXlsx(data, opts, sel) {
     addSheet(wb, 'Ringkasan', rows, [20, 18, 16, 16, 10, 16, 10], [null, null, '#,##0', '#,##0', '0.0%', '0', '#,##0']);
   }
 
-  if (opts.harian) {
+  if (opts.harian && sel.length) {
     const all = [];
     sel.forEach((st) => st.salesRows.forEach((r) => all.push({ ...r, st })));
     all.sort((a, b) => a.date.localeCompare(b.date) || a.st.person.name.localeCompare(b.st.person.name));
@@ -253,7 +283,7 @@ function buildXlsx(data, opts, sel) {
     addSheet(wb, 'Rekap Harian', rekap, [12, ...sel.map(() => 14), 16], [null, ...sel.map(() => '#,##0'), '#,##0']);
   }
 
-  if (opts.promo) {
+  if (opts.promo && sel.length) {
     const all = [];
     sel.forEach((st) => st.promoRows.forEach((r) => all.push({ ...r, st })));
     all.sort((a, b) => a.date.localeCompare(b.date) || a.st.person.name.localeCompare(b.st.person.name));
@@ -271,7 +301,26 @@ function buildXlsx(data, opts, sel) {
     addSheet(wb, 'Rekap Promo', rekap, [26, 24, 12, 20], [null, null, '#,##0', '#,##0']);
   }
 
-  XLSX.writeFile(wb, `Laporan-Sales${fileSuffix(data, opts, sel)}.xlsx`);
+  if (minilab.length && opts.ringkasan) {
+    const rows = [['Nama', 'Hari Kerja', ...X_ORDER_TYPES.map((t) => t[1]), 'Total Order', 'Rata-rata per Hari Kerja']];
+    minilab.forEach((st) => rows.push([st.person.name, st.workDays, ...X_ORDER_TYPES.map((t) => st.orderByType[t[0]] || 0), st.orderTotal, Math.round(st.orderAvg * 10) / 10]));
+    const days = minilab.reduce((a, s) => a + s.workDays, 0);
+    const tot = minilab.reduce((a, s) => a + s.orderTotal, 0);
+    rows.push(['TOTAL', days, ...X_ORDER_TYPES.map((t) => minilab.reduce((a, s) => a + (s.orderByType[t[0]] || 0), 0)), tot, days ? Math.round(tot / days * 10) / 10 : '']);
+    addSheet(wb, 'Pengerjaan Order', rows, [20, 12, 14, 16, 20, 12, 22], [null, '0', '#,##0', '#,##0', '#,##0', '#,##0', '0.0']);
+  }
+  if (minilab.length && opts.harian) {
+    const all = [];
+    minilab.forEach((st) => Object.entries(st.orderDaily).forEach(([date, types]) => X_ORDER_TYPES.forEach(([k, label]) => {
+      if (types[k]) all.push({ date, name: st.person.name, label, qty: types[k] });
+    })));
+    all.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+    const rows = [['Tanggal', 'Nama', 'Jenis Order', 'Jumlah']];
+    all.forEach((r) => rows.push([fmtDate(r.date), r.name, r.label, r.qty]));
+    addSheet(wb, 'Order Harian', rows, [12, 20, 20, 10], [null, null, null, '#,##0']);
+  }
+
+  XLSX.writeFile(wb, `Laporan-Sales${fileSuffix(data, opts, [...sel, ...minilab])}.xlsx`);
 }
 
 /* ======================= PDF ======================= */
@@ -358,6 +407,8 @@ async function buildPdf(data, opts, sel) {
 
 /* ---- PDF: laporan gabungan ---- */
 function pdfReport(doc, data, opts, sel, periode) {
+  const minilab = sel.filter((s) => s.isMinilab);
+  sel = sel.filter((s) => !s.isMinilab);
   const W = doc.internal.pageSize.getWidth();
   doc.setFillColor(...PDF_TEAL);
   doc.rect(0, 0, W, 22, 'F');
@@ -387,7 +438,7 @@ function pdfReport(doc, data, opts, sel, periode) {
     y += 3;
   };
 
-  if (opts.ringkasan) {
+  if (opts.ringkasan && sel.length) {
     title('Ringkasan realisasi vs target');
     const body = sel.map((st) => [
       st.person.name, st.position ? st.position.name : '-', formatNumber(st.total), formatNumber(st.dailyTarget),
@@ -406,7 +457,7 @@ function pdfReport(doc, data, opts, sel, periode) {
     y = doc.lastAutoTable.finalY + 10;
   }
 
-  if (opts.harian) {
+  if (opts.harian && sel.length) {
     if (y > 160) { doc.addPage(); y = 18; }
     title('Rekap penjualan harian (Rp)');
     const dates = [];
@@ -428,7 +479,22 @@ function pdfReport(doc, data, opts, sel, periode) {
     y = doc.lastAutoTable.finalY + 10;
   }
 
-  if (opts.promo) {
+  if (minilab.length && (opts.ringkasan || opts.harian)) {
+    if (y > 150) { doc.addPage(); y = 18; }
+    title('Pengerjaan order Minilab');
+    const days = minilab.reduce((a, s) => a + s.workDays, 0);
+    const tot = minilab.reduce((a, s) => a + s.orderTotal, 0);
+    doc.autoTable({
+      ...base, startY: y,
+      head: [['Nama', 'Hari kerja', ...X_ORDER_TYPES.map((t) => t[1]), 'Total order', 'Rata-rata / hari kerja']],
+      body: minilab.map((st) => [st.person.name, st.workDays, ...X_ORDER_TYPES.map((t) => formatNumber(st.orderByType[t[0]] || 0)), formatNumber(st.orderTotal), avg1(st.orderAvg)]),
+      foot: [['TOTAL', days, ...X_ORDER_TYPES.map((t) => formatNumber(minilab.reduce((a, s) => a + (s.orderByType[t[0]] || 0), 0))), formatNumber(tot), days ? avg1(tot / days) : '-']],
+      ...alignCells([1, 2, 3, 4, 5, 6]),
+    });
+    y = doc.lastAutoTable.finalY + 10;
+  }
+
+  if (opts.promo && sel.length) {
     const all = [];
     sel.forEach((st) => st.promoRows.forEach((r) => all.push({ ...r, name: st.person.name })));
     all.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
@@ -489,7 +555,7 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
     doc.text('BANDA SALES ACHIEVEMENT', 14, 11);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
-    doc.text('Lembar Pencapaian Sales', 14, 17);
+    doc.text(st.isMinilab ? 'Lembar Pencapaian Pengerjaan Order' : 'Lembar Pencapaian Sales', 14, 17);
     doc.text(`Periode ${periode}`, W - 14, 14, { align: 'right' });
 
     // Foto atau inisial
@@ -518,9 +584,14 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
     doc.setTextColor(...PDF_MUTED);
     doc.text(st.position ? st.position.name : '-', 56, 49);
     doc.text(`Bergabung ${fmtDate(st.person.join_date)}`, 56, 55);
-    if (st.rank) doc.text(`Peringkat sales #${st.rank} dari ${data.rankedCount} orang`, 56, 61);
+    if (st.isMinilab && st.orderRank) doc.text(`Peringkat pengerjaan #${st.orderRank} dari ${data.orderRankedCount} orang`, 56, 61);
+    else if (!st.isMinilab && st.rank) doc.text(`Peringkat sales #${st.rank} dari ${data.rankedCount} orang`, 56, 61);
 
     let y = 72;
+    if (st.isMinilab) {
+      pdfMinilabBody(doc, opts, st, y, W);
+      continue;
+    }
 
     if (opts.ringkasan) {
       const gap = 4;
@@ -603,6 +674,89 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
           ...alignCells([2]),
         });
       }
+    }
+  }
+}
+
+/* ---- Isi lembar pencapaian untuk orang Minilab (bukan sales) ---- */
+function pdfMinilabBody(doc, opts, st, y, W) {
+  const base = {
+    theme: 'striped',
+    margin: { left: 14, right: 14, top: 18, bottom: 16 },
+    headStyles: { fillColor: PDF_TEAL, textColor: 255, fontStyle: 'bold' },
+    footStyles: { fillColor: PDF_SAND, textColor: PDF_TEAL, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: PDF_SOFT },
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: 2 },
+  };
+  const muted = (text, x, yy) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(...PDF_MUTED);
+    doc.text(text, x, yy);
+  };
+
+  if (opts.ringkasan) {
+    const top = X_ORDER_TYPES.slice().sort((a, b) => (st.orderByType[b[0]] || 0) - (st.orderByType[a[0]] || 0))[0];
+    const gap = 4;
+    const bw = (W - 28 - gap * 3) / 4;
+    statBox(doc, 14, y, bw, 'Total order', formatNumber(st.orderTotal));
+    statBox(doc, 14 + (bw + gap), y, bw, 'Hari kerja', `${st.workDays} hari`, 'hari ada input');
+    statBox(doc, 14 + (bw + gap) * 2, y, bw, 'Rata-rata / hari', st.workDays ? avg1(st.orderAvg) : '-', 'order per hari kerja');
+    statBox(doc, 14 + (bw + gap) * 3, y, bw, 'Jenis terbanyak', st.orderTotal ? top[1] : '-', st.orderTotal ? `${formatNumber(st.orderByType[top[0]] || 0)} order` : '');
+    y += 28;
+
+    // Komposisi jenis order: satu batang bersegmen + keterangan
+    const full = W - 28;
+    doc.setFillColor(...PDF_SAND);
+    doc.roundedRect(14, y, full, 3.5, 1.7, 1.7, 'F');
+    let x = 14;
+    X_ORDER_TYPES.forEach(([k, , color]) => {
+      const v = st.orderByType[k] || 0;
+      if (!v || !st.orderTotal) return;
+      const w = (full * v) / st.orderTotal;
+      doc.setFillColor(...color);
+      doc.rect(x, y, w, 3.5, 'F');
+      x += w;
+    });
+    y += 10;
+    let lx = 14;
+    X_ORDER_TYPES.forEach(([k, label, color]) => {
+      const v = st.orderByType[k] || 0;
+      doc.setFillColor(...color);
+      doc.circle(lx + 1.5, y - 1, 1.5, 'F');
+      const text = `${label}  ${formatNumber(v)}${st.orderTotal ? ` (${fmtPct(pct(v, st.orderTotal))})` : ''}`;
+      muted(text, lx + 5, y);
+      lx += 62;
+    });
+    y += 12;
+  }
+
+  if (opts.harian) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...PDF_TEAL);
+    doc.text('Pengerjaan harian', 14, y);
+    y += 3;
+    const days = Object.keys(st.orderDaily).sort();
+    if (!days.length) {
+      muted('Tidak ada pengerjaan order pada periode ini.', 14, y + 6);
+    } else {
+      const body = days.map((d) => {
+        const t = st.orderDaily[d];
+        const wd = parseISO(d).toLocaleDateString('id-ID', { weekday: 'short' });
+        const sum = X_ORDER_TYPES.reduce((a, [k]) => a + (t[k] || 0), 0);
+        return [`${wd}, ${fmtDate(d)}`, ...X_ORDER_TYPES.map(([k]) => (t[k] ? formatNumber(t[k]) : '-')), formatNumber(sum)];
+      });
+      doc.autoTable({
+        ...base, startY: y,
+        head: [['Tanggal', ...X_ORDER_TYPES.map((t) => t[1]), 'Total']],
+        body,
+        foot: [
+          ['TOTAL', ...X_ORDER_TYPES.map(([k]) => formatNumber(st.orderByType[k] || 0)), formatNumber(st.orderTotal)],
+          [`Rata-rata per hari kerja (${st.workDays} hari)`, ...X_ORDER_TYPES.map(([k]) => avg1((st.orderByType[k] || 0) / st.workDays)), avg1(st.orderAvg)],
+        ],
+        ...alignCells([1, 2, 3, 4]),
+      });
     }
   }
 }
