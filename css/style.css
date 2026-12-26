@@ -328,7 +328,10 @@ body.sb-hidden .sb { transform: translateX(-100%); }
 .sb-link.active { background: rgba(14, 59, 59, 0.09); color: #0e3b3b; font-weight: 600; box-shadow: inset 3px 0 0 #0e3b3b; }
 .sb-back { position: fixed; inset: 0; z-index: 29; background: rgba(14, 59, 59, 0.4); display: none; }
 
-body:not(.sb-hidden) main.container { margin-left: var(--sbw); margin-right: 0; max-width: 1400px; transition: margin-left 0.25s; }
+/* Desktop: isi halaman memenuhi lebar layar. HP tetap responsif. */
+main.container { max-width: none; }
+@media (min-width: 801px) { main.container { padding-left: 28px; padding-right: 28px; } }
+body:not(.sb-hidden) main.container { margin-left: var(--sbw); margin-right: 0; transition: margin-left 0.25s; }
 body:not(.logged-in) .sb-auth, .sb-deploy { display: none; }
 body.logged-in .sb-guest { display: none; }
 body.is-deploy .sb-deploy { display: block; }
