@@ -166,7 +166,7 @@ const ICON = {
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
-  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order', 'auth']] },
+  { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
   { key: 'setting', label: 'Pengaturan', deploy: true, items: [['akun', 'pengaturan.html', 'Kelola akun'], ['akun-tambah', 'pengaturan.html#tambah', 'Tambah akun']] },
 ];
