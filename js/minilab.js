@@ -59,9 +59,7 @@ function showSection() {
     l.classList.toggle('active', l.getAttribute('href') === 'minilab.html#' + name));
   document.body.classList.remove('sb-open');
   if (name === 'hasil') {
-    $('o-guest').classList.toggle('hidden', login);
-    $('o-report').classList.toggle('hidden', !login);
-    if (login) loadReport();
+    loadReport();
   }
 }
 
@@ -206,12 +204,12 @@ function renderList(rows) {
   const list = [...rows].reverse().slice(0, 50);
   $('o-list').innerHTML = list.length ? `
     <table>
-      <thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis order</th><th class="num">Jumlah</th><th></th></tr></thead>
+      <thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis order</th><th class="num">Jumlah</th>${login ? '<th></th>' : ''}</tr></thead>
       <tbody>${list.map((r) => `
         <tr><td>${fmtDate(r.work_date)}</td><td>${who(r.person_id)}</td>
         <td>${escapeHtml((TYPES.find((t) => t[0] === r.order_type) || [])[1] || r.order_type)}</td>
         <td class="num">${formatNumber(r.qty)}</td>
-        <td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td></tr>`).join('')}
+        ${login ? `<td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td>` : ''}</tr>`).join('')}
       </tbody>
     </table>${rows.length > 50 ? '<p class="note">Menampilkan 50 input terbaru.</p>' : ''}`
     : '<div class="empty">Belum ada input di bulan ini.</div>';
