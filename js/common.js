@@ -149,6 +149,7 @@ const ICON = {
   akun: svg('<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6"/>'),
   order: svg('<path d="M9 3h6v3H9zM6 5H5v16h14V5h-1"/><path d="m9 14 2 2 4-4"/>'),
   hasil: svg('<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M16 3.500A9 9 0 0 1 20.500 8H16z"/>'),
+  chev: svg('<path d="m9 6 6 6-6 6"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -166,19 +167,30 @@ const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
   { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim']] },
   { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order', 'auth']] },
-  { key: 'setting', label: 'Pengaturan', hidden: true, items: [['akun', 'pengaturan.html', 'Kelola akun']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
+  { key: 'setting', label: 'Pengaturan', deploy: true, items: [['akun', 'pengaturan.html', 'Kelola akun'], ['akun-tambah', 'pengaturan.html#tambah', 'Tambah akun']] },
 ];
 
-function renderNav(active) {
-  if (active === 'minilab') active = location.hash === '#hasil' ? 'hasil' : 'order';
-  if (active === 'admin') active = 'a-' + (location.hash.slice(1) || 'target');
+// Menu aktif ditentukan dari halaman dan (untuk Admin/Minilab) dari #bagian
+function navKey(page) {
+  if (page === 'minilab') return location.hash === '#hasil' ? 'hasil' : 'order';
+  if (page === 'admin') return 'a-' + (location.hash.slice(1) || 'target');
+  if (page === 'akun') return location.hash === '#tambah' ? 'akun-tambah' : 'akun';
+  return page;
+}
+
+let navPage = '';
+
+function renderNav(page) {
+  navPage = page;
+  const active = navKey(page);
   const current = MENU.find((m) => m.items.some((i) => i[0] === active)) || MENU[0];
 
   $('nav').innerHTML = `
     <div class="header-inner">
-      <button type="button" class="sb-toggle" aria-label="Buka menu">${ICON.menu}</button>
-      <a class="brand" href="index.html"><span class="brand-dot"></span>BANDA SALES ACHIEVEMENT</a>
+      <a class="brand" href="index.html">BANDA</a>
+      <button type="button" class="sb-toggle" aria-label="Tampilkan atau sembunyikan menu">${ICON.menu}</button>
+      <div class="crumb"><span class="c-group"></span><span class="c-sep">/</span><b class="c-page"></b></div>
       <div class="hd-user">
         <span class="hd-name sb-auth" id="hd-name"></span>
         <button type="button" class="hd-ava sb-auth" id="sb-ava" aria-label="Akun"></button>
@@ -191,33 +203,20 @@ function renderNav(active) {
   const bar = document.createElement('nav');
   bar.className = 'sb';
   bar.setAttribute('aria-label', 'Menu utama');
-  bar.innerHTML = `
-    <div class="sb-rail">
-      ${MENU.filter((m) => !m.hidden).map((m) => `<button type="button" class="sb-btn ${m === current ? 'active' : ''} ${m.auth ? 'sb-auth' : ''}" data-menu="${m.key}" title="${m.label}" aria-label="${m.label}">${ICON[m.key]}</button>`).join('')}
-      <a class="sb-btn sb-deploy sb-bottom ${current.key === 'setting' ? 'active' : ''}" href="pengaturan.html" title="Pengaturan" aria-label="Pengaturan">${ICON.gear}</a>
-    </div>
-    <div class="sb-panel">
-      <a class="sb-add" href="pengaturan.html#tambah" title="Tambah akun">+<span> Tambah akun</span></a>
-      <div class="sb-title"></div>
-      <div id="sb-sub"></div>
-    </div>`;
+  bar.innerHTML = MENU.map((m) => `
+    <div class="sb-group ${m === current ? 'open' : ''} ${m.auth ? 'sb-auth' : ''} ${m.deploy ? 'sb-deploy' : ''}">
+      <button type="button" class="sb-head">${ICON[m.key] || ICON.gear}<span>${m.label}</span>${ICON.chev}</button>
+      <div class="sb-items">${m.items.map(([key, href, label, auth]) =>
+        `<a class="sb-link ${auth ? 'sb-auth' : ''}" data-key="${key}" href="${href}">${ICON[key === 'leader' ? 'ringkasan' : key === 'akun-tambah' ? 'akun' : key] || ICON[m.key] || ICON.gear}<span>${label}</span></a>`).join('')}</div>
+    </div>`).join('');
   document.body.append(back, bar);
 
-  const show = (m) => {
-    bar.querySelector('.sb-title').textContent = m.label;
-    $('sb-sub').innerHTML = m.items.map(([key, href, label, auth]) =>
-      `<a class="sb-link ${key === active ? 'active' : ''} ${auth ? 'sb-auth' : ''}" href="${href}" title="${label}" aria-label="${label}">${ICON[key === 'leader' ? 'ringkasan' : key] || ICON[m.key]}<span>${label}</span></a>`).join('');
-    bar.querySelectorAll('[data-menu]').forEach((b) => b.classList.toggle('active', b.dataset.menu === m.key));
-  };
-  show(current);
-
-  bar.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', () => {
-    const m = MENU.find((x) => x.key === b.dataset.menu);
-    if (m.items.length === 1 && m !== current) location.href = m.items[0][1];
-    else show(m);
-  }));
-  $('nav').querySelector('.sb-toggle').addEventListener('click', () => document.body.classList.add('sb-open'));
+  bar.querySelectorAll('.sb-head').forEach((h) => h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
+  $('nav').querySelector('.sb-toggle').addEventListener('click', toggleSidebar);
   back.addEventListener('click', () => document.body.classList.remove('sb-open'));
+  window.addEventListener('hashchange', syncNav);
+  if (!isMobile() && localStorage.getItem('sb') === 'hidden') document.body.classList.add('sb-hidden');
+  syncNav();
 
   db.auth.getSession().then(({ data }) => {
     if (!data.session) return;
@@ -229,6 +228,30 @@ function renderNav(active) {
     s.onload = () => mountAccount();
     document.body.appendChild(s);
   });
+}
+
+const isMobile = () => window.matchMedia('(max-width: 800px)').matches;
+
+// Garis tiga: tampil/sembunyi. Di HP menu melayang di atas halaman.
+function toggleSidebar() {
+  if (isMobile()) return document.body.classList.toggle('sb-open');
+  const hidden = document.body.classList.toggle('sb-hidden');
+  try { localStorage.setItem('sb', hidden ? 'hidden' : 'shown'); } catch (e) { /* abaikan */ }
+}
+
+// Sorot menu aktif dan perbarui jejak (Sales / Dashboard)
+function syncNav() {
+  const active = navKey(navPage);
+  const group = MENU.find((m) => m.items.some((i) => i[0] === active)) || MENU[0];
+  const item = group.items.find((i) => i[0] === active) || group.items[0];
+  document.querySelectorAll('.sb-link').forEach((l) => l.classList.toggle('active', l.dataset.key === item[0]));
+  document.querySelectorAll('.sb-group').forEach((g, i) => { if (MENU[i] === group) g.classList.add('open'); });
+  const crumb = $('nav').querySelector('.crumb');
+  if (crumb) {
+    crumb.querySelector('.c-group').textContent = group.label;
+    crumb.querySelector('.c-page').textContent = item[2];
+  }
+  document.body.classList.remove('sb-open');
 }
 
 /* ---------- Notifikasi & input nominal ---------- */
