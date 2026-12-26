@@ -303,36 +303,43 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .side-out { margin-top: auto; }
 .bottom-nav .lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---------- Sidebar kiri ---------- */
-body { padding-left: 254px; padding-bottom: 0; }
-.sb { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; display: flex; background: #fff; border-right: 1px solid var(--line); }
-.sb-rail, .sb-panel { display: flex; flex-direction: column; gap: 8px; padding: 14px 10px; overflow-y: auto; }
-.sb-rail { width: 64px; align-items: center; border-right: 1px solid var(--line); }
-.sb-panel { width: 190px; }
-.sb-btn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; padding: 0; }
-.sb-btn.active, .sb-link.active { background: #0e3b3b; color: #fff; }
-.sb-bottom { margin-top: auto; }
-.sb-title { font-size: 12px; font-weight: 700; text-transform: uppercase; opacity: 0.6; padding: 6px 12px; }
-#sb-sub { display: grid; gap: 6px; }
-.sb-link { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 999px; color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
-.sb-add { border: 1px solid var(--line); border-radius: 999px; background: none; padding: 10px; font: 600 14px inherit; cursor: pointer; }
-.sb-toggle { display: none; border: 0; background: none; color: inherit; padding: 6px; margin-right: 8px; cursor: pointer; }
-.sb-add, body:not(.logged-in) .sb-auth, body.logged-in .sb-guest { display: none; }
-body.is-deploy .sb-add { display: block; }
-.sb-back { position: fixed; inset: 0; z-index: 29; background: rgba(14, 59, 59, 0.45); display: none; }
-.side { left: 0; right: auto; transform: translateX(-100%); }
+/* ---------- Header & sidebar (gaya akordeon) ---------- */
+:root { --hd: 56px; --sbw: 252px; }
+.site-header { z-index: 35; }
+.site-header .header-inner { max-width: none; height: var(--hd); padding: 0 16px; gap: 6px; display: flex; align-items: center; }
+.brand { font-weight: 800; font-size: 16px; letter-spacing: 0.12em; margin-right: 6px; }
+.sb-toggle { display: grid; place-items: center; border: 0; background: none; color: #7a8a8a; padding: 8px; border-radius: 8px; cursor: pointer; }
+.sb-toggle:hover { background: rgba(14, 59, 59, 0.06); }
+.crumb { display: flex; align-items: center; gap: 8px; margin-left: 8px; padding-left: 14px; border-left: 1px solid var(--line); font-size: 13px; color: #6b7b7b; white-space: nowrap; overflow: hidden; }
+.crumb b { color: #0e3b3b; text-overflow: ellipsis; overflow: hidden; }
+
+.sb { position: fixed; top: var(--hd); bottom: 0; left: 0; width: var(--sbw); z-index: 30; overflow-y: auto; padding: 14px 12px; background: #fff; border-right: 1px solid var(--line); transition: transform 0.25s; }
+body.sb-hidden .sb { transform: translateX(-100%); }
+.sb svg { width: 18px; height: 18px; flex: none; }
+.sb-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: #0e3b3b; font: 600 14px inherit; text-align: left; cursor: pointer; }
+.sb-head:hover { background: rgba(14, 59, 59, 0.05); }
+.sb-head span { flex: 1; }
+.sb-head svg:last-child { width: 15px; height: 15px; color: #9aa8a8; transition: transform 0.2s; }
+.sb-group.open > .sb-head svg:last-child { transform: rotate(90deg); }
+.sb-items { display: none; margin: 2px 0 8px 18px; padding-left: 10px; border-left: 1px solid var(--line); }
+.sb-group.open > .sb-items { display: block; }
+.sb-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin: 2px 0; border-radius: 8px; color: #55696a; font-size: 13.5px; font-weight: 500; }
+.sb-link:hover { background: rgba(14, 59, 59, 0.05); }
+.sb-link.active { background: rgba(14, 59, 59, 0.09); color: #0e3b3b; font-weight: 600; box-shadow: inset 3px 0 0 #0e3b3b; }
+.sb-back { position: fixed; inset: 0; z-index: 29; background: rgba(14, 59, 59, 0.4); display: none; }
+
+body:not(.sb-hidden) main.container { margin-left: var(--sbw); margin-right: 0; max-width: 1400px; transition: margin-left 0.25s; }
+body:not(.logged-in) .sb-auth, .sb-deploy { display: none; }
+body.logged-in .sb-guest { display: none; }
+body.is-deploy .sb-deploy { display: block; }
 
 @media (max-width: 800px) {
-  body { padding-left: 0; }
-  .sb { transform: translateX(-100%); visibility: hidden; transition: transform 0.25s, visibility 0.25s; }
-  body.sb-open .sb { transform: none; visibility: visible; }
+  .sb { transform: translateX(-100%); box-shadow: 4px 0 24px rgba(14, 59, 59, 0.15); }
+  body.sb-open .sb { transform: none; }
   body.sb-open .sb-back { display: block; }
-  .sb-toggle { display: block; }
-  .site-header .header-inner { justify-content: flex-start; }
-  .sb-panel { width: 64px; align-items: center; }
-  .sb-title, .sb-link span, .sb-add span { display: none; }
-  .sb-link, .sb-add { justify-content: center; width: 44px; height: 44px; padding: 0; flex: none; }
-  body.is-deploy .sb-add { font-size: 22px; }
+  body:not(.sb-hidden) main.container, body main.container { margin-left: auto; margin-right: auto; max-width: none; }
+  .crumb .c-group, .crumb .c-sep { display: none; }
+  .crumb { border-left: 0; padding-left: 4px; margin-left: 2px; }
 }
 
 /* ---------- Panel pengaturan (ringkas, menempel di sidebar) ---------- */
@@ -370,24 +377,10 @@ body.is-deploy .sb-add { display: block; }
 .kpi-scale button.on { background: #0e3b3b; color: #fff; }
 .kpi-scale button:disabled { cursor: default; }
 
-/* HP: submenu tampil ikon + nama */
-@media (max-width: 800px) {
-  .sb { max-width: calc(100vw - 48px); }
-  .sb-panel { width: 186px; align-items: stretch; }
-  .sb-title { display: block; }
-  .sb-link span, .sb-add span { display: inline; }
-  .sb-link, .sb-add { width: auto; height: auto; justify-content: flex-start; padding: 11px 12px; }
-  .sb-add { justify-content: center; }
-  body.is-deploy .sb-add { font-size: 14px; }
-}
-
 /* ---------- Ava di header kanan, panel akun dari kanan ---------- */
 .hd-user { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .hd-name { font-size: 14px; font-weight: 600; }
 .hd-ava, .hd-login { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; display: grid; place-items: center; border-radius: 50%; }
-.sb-deploy, .sb-add { display: none; }
-body.is-deploy .sb-deploy { display: grid; }
-body.is-deploy a.sb-add { display: block; text-align: center; text-decoration: none; color: inherit; }
 .side { left: auto; right: 10px; transform: translateX(calc(100% + 24px)); }
 @media (max-width: 800px) {
   .hd-name { display: none; }
