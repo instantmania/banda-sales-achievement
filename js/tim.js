@@ -40,14 +40,16 @@ async function load() {
   try {
     const ms = monthStart(ym);
     const me = monthEnd(ym);
-    const [people, positions, h, s, t, sales] = await Promise.all([
+    const [people, positions, h, s, t, sales, dosaRes] = await Promise.all([
       getPeople(),
       getPositions(),
       db.from('team_history').select('*').eq('leader_id', leader),
       db.from('member_scores').select('*').eq('month', ms),
       db.from('person_targets').select('*').eq('month', ms),
       getSalesRange(ms, me),
+      db.from('dosa_entries').select('*').gte('entry_date', ms).lte('entry_date', me).order('entry_date'),
     ]);
+    const dosa = dosaRes.error ? [] : dosaRes.data; // tabel belum ada / tidak boleh dibaca: abaikan
     const error = h.error || s.error || t.error;
     if (error) throw error;
 
@@ -63,6 +65,7 @@ async function load() {
       return {
         id: p.id, name: p.name, position: pos.name || '-',
         final: saved ? Number(saved.final) : null,
+        dosa: dosa.filter((x) => x.person_id === p.id),
         info: pos.is_sales !== false && target ? 'Sales ' + fmtPct(pct(total, target)) : '',
       };
     });
@@ -83,7 +86,7 @@ function render(openId) {
     + members.map((m) => `
       <details class="card member" data-id="${m.id}" ${m.id === openId ? 'open' : ''}>
         <summary>
-          <span class="who">${avatarHTML(m.name, 'md')}<span><strong>${escapeHtml(m.name)}</strong><br><small class="muted">${escapeHtml(m.position)}${m.info ? ' · ' + m.info : ''}</small></span></span>
+          <span class="who">${avatarHTML(m.name, 'md')}<span><strong>${escapeHtml(m.name)}</strong><br><small class="muted">${escapeHtml(m.position)}${m.info ? ' · ' + m.info : ''}${m.dosa.length ? ' · Dosa ' + m.dosa.length : ''}</small></span></span>
           <span>${m.final === null ? '<span class="muted">Belum dinilai</span>' : '<strong>' + m.final.toFixed(2) + '</strong>'}</span>
         </summary>
         ${KPI.map(([key, label, desc]) => `
@@ -92,6 +95,11 @@ function render(openId) {
             <div class="kpi-scale">${[1, 2, 3, 4].map((n) => `
               <button type="button" class="${draft[m.id][key] === n ? 'on' : ''}" data-kpi="${key}" data-score="${n}" ${canRate ? '' : 'disabled'}>${n}</button>`).join('')}</div>
           </div>`).join('')}
+        <div class="dosa-box">
+          <div class="dosa-head"><strong>Buku Dosa bulan ini</strong><span class="${m.dosa.length ? 'dosa-count on' : 'dosa-count'}">${m.dosa.length}</span></div>
+          ${m.dosa.length ? m.dosa.map((e) => `<div class="dosa-item"><div><strong>${fmtDate(e.entry_date)}</strong> <small class="muted">oleh ${escapeHtml(e.recorded_name)}</small><div class="dosa-text">${escapeHtml(e.note)}</div></div></div>`).join('') : '<p class="muted">Tidak ada catatan.</p>'}
+          <a class="note" href="dosa.html">Lihat atau tambah di Buku Dosa</a>
+        </div>
         <div class="field"><label>Catatan (opsional)</label>
           <input type="text" data-note maxlength="300" value="${escapeHtml(notes[m.id] || '')}" ${canRate ? '' : 'disabled'}></div>
         ${canRate ? '<button type="button" class="btn block" data-save>Simpan</button>' : ''}
