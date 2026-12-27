@@ -153,8 +153,8 @@ async function gatherExportData(from, to) {
     st.dailyTarget = Math.round(st.target / (diffDays(from, to) + 1));
   });
 
-  // Peringkat berdasarkan total sales pada periode
-  const ranked = Object.values(stats).filter((st) => st.total > 0).sort((a, b) => b.total - a.total);
+  // Peringkat berdasarkan realisasi (persentase terhadap target) pada periode
+  const ranked = Object.values(stats).filter((st) => st.target > 0 && !st.isMinilab).sort((a, b) => b.pct - a.pct || b.total - a.total);
   ranked.forEach((st, i) => { st.rank = i + 1; });
   const rankedOrders = Object.values(stats).filter((st) => st.orderTotal > 0).sort((a, b) => b.orderTotal - a.orderTotal);
   rankedOrders.forEach((st, i) => { st.orderRank = i + 1; });
@@ -585,7 +585,7 @@ async function pdfPerPerson(doc, data, opts, sel, periode) {
     doc.text(st.position ? st.position.name : '-', 56, 49);
     doc.text(`Bergabung ${fmtDate(st.person.join_date)}`, 56, 55);
     if (st.isMinilab && st.orderRank) doc.text(`Peringkat pengerjaan #${st.orderRank} dari ${data.orderRankedCount} orang`, 56, 61);
-    else if (!st.isMinilab && st.rank) doc.text(`Peringkat sales #${st.rank} dari ${data.rankedCount} orang`, 56, 61);
+    else if (!st.isMinilab && st.rank) doc.text(`Peringkat realisasi #${st.rank} dari ${data.rankedCount} orang`, 56, 61);
 
     let y = 72;
     if (st.isMinilab) {
