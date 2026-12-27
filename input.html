@@ -16,7 +16,6 @@
   <header id="nav" class="site-header"></header>
 
   <main class="container">
-    <div class="narrow">
       <div class="page-head">
         <div>
           <h1 class="page-title">Input</h1>
@@ -24,6 +23,7 @@
         </div>
       </div>
 
+      <div class="input-layout">
       <form id="sales-form" class="card">
         <div class="field">
           <label for="date">Tanggal</label>
@@ -65,11 +65,11 @@
         <button class="btn block" id="submit" type="submit">Simpan</button>
       </form>
 
-      <div class="card section">
+      <div class="card">
         <h2 id="list-title">Input pada tanggal ini</h2>
         <div class="table-wrap" id="list"></div>
       </div>
-    </div>
+      </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
