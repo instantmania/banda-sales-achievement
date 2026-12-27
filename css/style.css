@@ -401,3 +401,15 @@ body.is-deploy .sb-deploy { display: block; }
 .export-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
 .export-tile { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 18px; }
 .export-tile .row { margin-top: 8px; }
+
+/* ---------- Buku Dosa ---------- */
+.dosa-count { min-width: 28px; padding: 2px 10px; border-radius: 999px; background: rgba(14, 59, 59, 0.07); color: #7a8a8a; font-weight: 700; text-align: center; }
+.dosa-count.on { background: #c4755a; color: #fff; }
+.dosa-list, .dosa-box { margin-top: 10px; }
+.dosa-box { padding: 12px 0 4px; border-top: 1px solid var(--line); }
+.dosa-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.dosa-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dosa-text { margin-top: 2px; overflow-wrap: anywhere; }
+.dosa-actions { display: flex; gap: 6px; flex: none; align-items: flex-start; }
+.dosa-form { display: grid; gap: 10px; margin-top: 12px; max-width: 520px; }
+.dosa-hint { color: #a8574f; }
