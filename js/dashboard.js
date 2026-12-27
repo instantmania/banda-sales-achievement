@@ -72,6 +72,13 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
     .filter((s) => s.person)
     .sort((a, b) => b.month - a.month || a.person.name.localeCompare(b.person.name));
 
+  // Peringkat menurut realisasi (adil antar posisi); yang belum punya target ditaruh di bawah
+  const byName = (a, b) => a.person.name.localeCompare(b.person.name);
+  const rankList = [
+    ...list.filter((s) => s.target > 0).sort((a, b) => pct(b.month, b.target) - pct(a.month, a.target) || b.month - a.month || byName(a, b)),
+    ...list.filter((s) => !(s.target > 0)).sort((a, b) => b.month - a.month || byName(a, b)),
+  ];
+
   const monthTarget = list.reduce((a, s) => a + s.target, 0);
 
   $('d-sub').textContent = dateLabel(date);
@@ -149,12 +156,12 @@ function render({ date, ym, positions, people, entries, promoSales, activePromos
           <tr><th>#</th><th>Nama</th>${login ? '<th class="num">Sales bulan ini</th><th class="num">Target</th>' : ''}<th>Realisasi</th></tr>
         </thead>
         <tbody>
-          ${list.map((s, i) => {
+          ${rankList.map((s, i) => {
             const pos = positions.find((x) => x.id === s.person.position_id);
             const p = pct(s.month, s.target);
             return `
               <tr>
-                <td><span class="rank ${i < 3 ? 'top' : ''}">${i + 1}</span></td>
+                <td>${s.target ? `<span class="rank ${i < 3 ? 'top' : ''}">${i + 1}</span>` : '<span class="muted">-</span>'}</td>
                 <td>
                   <div class="who">
                     ${avatarHTML(s.person.name, 'sm')}
