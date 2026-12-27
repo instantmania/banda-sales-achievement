@@ -408,8 +408,15 @@ body.is-deploy .sb-deploy { display: block; }
 .dosa-list, .dosa-box { margin-top: 10px; }
 .dosa-box { padding: 12px 0 4px; border-top: 1px solid var(--line); }
 .dosa-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.dosa-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.dosa-text { margin-top: 2px; overflow-wrap: anywhere; }
-.dosa-actions { display: flex; gap: 6px; flex: none; align-items: flex-start; }
-.dosa-form { display: grid; gap: 10px; margin-top: 12px; max-width: 520px; }
+.dosa-item { display: grid; grid-template-columns: 76px 1fr auto; gap: 12px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.dosa-date { padding-top: 2px; font-size: 12px; color: #7a8a8a; white-space: nowrap; }
+.dosa-text { font-size: 14.5px; font-weight: 500; overflow-wrap: anywhere; }
+.dosa-actions { display: flex; gap: 6px; align-items: flex-start; }
+.dosa-form { display: grid; gap: 10px; margin-top: 12px; max-width: 640px; }
+.dosa-row { display: grid; grid-template-columns: 170px 1fr; gap: 10px; }
+@media (max-width: 800px) {
+  .dosa-item { grid-template-columns: 64px 1fr; }
+  .dosa-actions { grid-column: 2; }
+  .dosa-row { grid-template-columns: 1fr; }
+}
 .dosa-hint { color: #a8574f; }
