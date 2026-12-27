@@ -30,6 +30,7 @@ async function loadEntries() {
   render();
 }
 
+const dosaDate = (iso) => parseISO(iso).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 const inMonth = (e, ym) => e.entry_date.startsWith(ym);
 const canEdit = (e) => e.recorded_by === me.id || me.role === 'deploy';
 
@@ -54,15 +55,17 @@ function render() {
         </summary>
         <div class="dosa-list">${month.length ? month.slice().reverse().map((e) => `
           <div class="dosa-item" data-entry="${e.id}">
-            <div><strong>${fmtDate(e.entry_date)}</strong> <small class="muted">oleh ${escapeHtml(e.recorded_name)}</small>
-              <div class="dosa-text">${escapeHtml(e.note)}</div></div>
+            <div class="dosa-date">${dosaDate(e.entry_date)}</div>
+            <div><div class="dosa-text">${escapeHtml(e.note)}</div><small class="muted">oleh ${escapeHtml(e.recorded_name)}</small></div>
             ${canEdit(e) ? '<div class="dosa-actions"><button type="button" class="btn ghost small" data-act="edit">Ubah</button><button type="button" class="btn ghost small" data-act="del">Hapus</button></div>' : ''}
           </div>`).join('') : '<p class="muted">Belum ada catatan di bulan ini.</p>'}
         </div>
         <p class="note">Total sepanjang waktu: ${list.length} catatan</p>
         <div class="dosa-form">
-          <div class="field"><label>Tanggal kejadian</label><input type="date" data-date value="${todayISO()}"></div>
-          <div class="field"><label>Catatan baru</label><input type="text" data-note maxlength="500" placeholder="Apa yang terjadi"></div>
+          <div class="dosa-row">
+            <div class="field"><label>Tanggal kejadian</label><input type="date" data-date value="${todayISO()}"></div>
+            <div class="field"><label>Catatan baru</label><input type="text" data-note maxlength="500" placeholder="Apa yang terjadi"></div>
+          </div>
           <p class="note dosa-hint hidden" data-hint></p>
           <button type="button" class="btn block" data-act="add">Simpan catatan</button>
         </div>
