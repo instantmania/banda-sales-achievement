@@ -42,6 +42,7 @@ async function init() {
   $('o-form').addEventListener('submit', submit);
   $('o-month').addEventListener('change', loadReport);
   $('o-list').addEventListener('click', removeRow);
+  $('o-date').addEventListener('change', loadInputList);
   login = !!(await getRole());
   window.addEventListener('hashchange', showSection);
   showSection();
@@ -58,9 +59,8 @@ function showSection() {
   document.querySelectorAll('.sb-link').forEach((l) =>
     l.classList.toggle('active', l.getAttribute('href') === 'minilab.html#' + name));
   document.body.classList.remove('sb-open');
-  if (name === 'hasil') {
-    loadReport();
-  }
+  if (name === 'input') loadInputList();
+  if (name === 'hasil') loadReport();
 }
 
 async function submit(e) {
@@ -81,6 +81,7 @@ async function submit(e) {
   const label = TYPES.find((t) => t[0] === type)[1];
   showToast(`Tersimpan: ${label} x ${qty}`);
   $('o-qty').value = '';
+  loadInputList();
 }
 
 async function loadReport() {
@@ -93,7 +94,6 @@ async function loadReport() {
     renderCards(stats);
     renderAvg(stats);
     renderCharts(rows, stats, ym);
-    renderList(rows);
   } catch (e) {
     console.error(e);
     showToast('Gagal memuat laporan');
@@ -200,19 +200,40 @@ function renderCharts(rows, { list }, ym) {
   });
 }
 
-function renderList(rows) {
-  const list = [...rows].reverse().slice(0, 50);
-  $('o-list').innerHTML = list.length ? `
+// Riwayat input pada tanggal yang dipilih (gaya sama dengan halaman Input sales)
+async function loadInputList() {
+  const date = $('o-date').value;
+  if (!date) return;
+  $('o-list-title').textContent = 'Input ' + dateLabel(date);
+  const { data, error } = await db.from('minilab_orders').select('*').eq('work_date', date).order('id', { ascending: false });
+  if (error) {
+    console.error(error);
+    $('o-list').innerHTML = '<div class="empty">Gagal memuat data.</div>';
+    return;
+  }
+  if (!data.length) {
+    $('o-list').innerHTML = '<div class="empty">Belum ada input di tanggal ini.</div>';
+    return;
+  }
+  const total = data.reduce((a, r) => a + Number(r.qty), 0);
+  $('o-list').innerHTML = `
     <table>
-      <thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis order</th><th class="num">Jumlah</th>${login ? '<th></th>' : ''}</tr></thead>
-      <tbody>${list.map((r) => `
-        <tr><td>${fmtDate(r.work_date)}</td><td>${who(r.person_id)}</td>
-        <td>${escapeHtml((TYPES.find((t) => t[0] === r.order_type) || [])[1] || r.order_type)}</td>
-        <td class="num">${formatNumber(r.qty)}</td>
-        ${login ? `<td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td>` : ''}</tr>`).join('')}
+      <thead><tr><th>Nama</th><th>Jenis</th><th class="num">Jumlah</th>${login ? '<th></th>' : ''}</tr></thead>
+      <tbody>
+        ${data.map((r) => `
+          <tr>
+            <td>${who(r.person_id)}</td>
+            <td><span class="badge">${escapeHtml((TYPES.find((t) => t[0] === r.order_type) || [])[1] || r.order_type)}</span></td>
+            <td class="num">${formatNumber(r.qty)} pcs</td>
+            ${login ? `<td><button type="button" class="btn ghost small" data-del="${r.id}">Hapus</button></td>` : ''}
+          </tr>`).join('')}
+        <tr>
+          <td colspan="2"><strong>Total hari ini</strong></td>
+          <td class="num"><strong>${formatNumber(total)} pcs</strong></td>
+          ${login ? '<td></td>' : ''}
+        </tr>
       </tbody>
-    </table>${rows.length > 50 ? '<p class="note">Menampilkan 50 input terbaru.</p>' : ''}`
-    : '<div class="empty">Belum ada input di bulan ini.</div>';
+    </table>`;
 }
 
 async function removeRow(e) {
@@ -220,7 +241,7 @@ async function removeRow(e) {
   if (!id || !confirm('Hapus input ini? Dipakai hanya untuk memperbaiki salah input.')) return;
   const { error } = await db.from('minilab_orders').delete().eq('id', id);
   if (error) return showToast(error.message);
-  loadReport();
+  loadInputList();
 }
 
 
