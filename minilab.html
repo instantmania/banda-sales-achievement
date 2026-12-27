@@ -22,16 +22,19 @@
     </div>
 
     <div id="sec-input">
-    <div class="card">
-      <h2>Input pengerjaan</h2>
-      <form id="o-form" class="stack-form">
-        <div class="field"><label for="o-person">Nama</label><select id="o-person" required></select></div>
-        <div class="field"><label for="o-date">Tanggal</label><input type="date" id="o-date" required></div>
-        <div class="field"><label>Jenis order</label><div class="seg" id="o-type"></div></div>
-        <div class="field"><label for="o-qty">Jumlah order</label><input type="number" id="o-qty" min="1" step="1" inputmode="numeric" required></div>
-        <button class="btn block" type="submit" id="o-submit">Simpan</button>
-      </form>
-    </div>
+      <div class="input-layout">
+        <form id="o-form" class="card">
+          <div class="field"><label for="o-date">Tanggal</label><input type="date" id="o-date" required></div>
+          <div class="field"><label for="o-person">Nama</label><select id="o-person" required></select></div>
+          <div class="field"><label>Jenis order</label><div class="seg" id="o-type"></div></div>
+          <div class="field"><label for="o-qty">Jumlah order</label><input type="number" id="o-qty" min="1" step="1" inputmode="numeric" placeholder="0" required></div>
+          <button class="btn block" type="submit" id="o-submit">Simpan</button>
+        </form>
+        <div class="card">
+          <h2 id="o-list-title">Input pada tanggal ini</h2>
+          <div class="table-wrap" id="o-list"></div>
+        </div>
+      </div>
     </div>
 
     <div id="sec-hasil" class="hidden">
@@ -57,10 +60,6 @@
         <section class="section"><div class="card">
           <h2>Order per orang</h2>
           <div class="chart-box tall"><canvas id="ch-person"></canvas></div>
-        </div></section>
-        <section class="section"><div class="card">
-          <h2>Riwayat input</h2>
-          <div class="table-wrap" id="o-list"></div>
         </div></section>
       </div>
     </div>
