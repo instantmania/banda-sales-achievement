@@ -4,6 +4,7 @@ const KPI = [
   ['komunikasi', 'Komunikasi', 'Menyampaikan info dengan jelas dan tepat'],
   ['teamwork', 'Teamwork', 'Membantu rekan dan bekerja sama'],
 ];
+const dosaDate = (iso) => parseISO(iso).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 let canRate = false;
 let members = [];
 const draft = {}; // nilai yang dipilih per orang
@@ -97,7 +98,7 @@ function render(openId) {
           </div>`).join('')}
         <div class="dosa-box">
           <div class="dosa-head"><strong>Buku Dosa bulan ini</strong><span class="${m.dosa.length ? 'dosa-count on' : 'dosa-count'}">${m.dosa.length}</span></div>
-          ${m.dosa.length ? m.dosa.map((e) => `<div class="dosa-item"><div><strong>${fmtDate(e.entry_date)}</strong> <small class="muted">oleh ${escapeHtml(e.recorded_name)}</small><div class="dosa-text">${escapeHtml(e.note)}</div></div></div>`).join('') : '<p class="muted">Tidak ada catatan.</p>'}
+          ${m.dosa.length ? m.dosa.map((e) => `<div class="dosa-item"><div class="dosa-date">${dosaDate(e.entry_date)}</div><div><div class="dosa-text">${escapeHtml(e.note)}</div><small class="muted">oleh ${escapeHtml(e.recorded_name)}</small></div></div>`).join('') : '<p class="muted">Tidak ada catatan.</p>'}
           <a class="note" href="dosa.html">Lihat atau tambah di Buku Dosa</a>
         </div>
         <div class="field"><label>Catatan (opsional)</label>
