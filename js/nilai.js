@@ -2,6 +2,8 @@ let canRate = false;
 let items = [];
 let scores = {};
 let autoInfo = '';
+let dosa = { linked: false, list: [] };
+const dosaDate = (iso) => parseISO(iso).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
 
 async function init() {
   renderNav('nilai');
@@ -52,6 +54,15 @@ async function teamPercent(leader, ms, me) {
   return target ? pct(total, target) : null;
 }
 
+// Buku Dosa milik leader ini (lewat tautan akun - orang)
+async function loadDosa(leader, ms, me) {
+  const link = await db.from('person_accounts').select('person_id').eq('user_id', leader).maybeSingle();
+  if (link.error || !link.data) return { linked: false, list: [] };
+  const r = await db.from('dosa_entries').select('*').eq('person_id', link.data.person_id)
+    .gte('entry_date', ms).lte('entry_date', me).order('entry_date');
+  return { linked: true, list: r.error ? [] : r.data };
+}
+
 async function load() {
   const leader = $('n-leader').value;
   const ym = $('n-month').value;
@@ -62,10 +73,12 @@ async function load() {
   loadRecap();
   try {
     const ms = monthStart(ym);
-    const [saved, percent] = await Promise.all([
+    const [saved, percent, dosaData] = await Promise.all([
       db.from('leader_scores').select('*').eq('leader_id', leader).eq('month', ms).maybeSingle(),
       teamPercent(leader, ms, monthEnd(ym)),
+      loadDosa(leader, ms, monthEnd(ym)),
     ]);
+    dosa = dosaData;
     if (saved.error) throw saved.error;
     scores = saved.data ? { ...saved.data.scores } : {};
     autoInfo = percent === null ? 'Belum ada target tim' : 'Realisasi ' + fmtPct(percent);
@@ -123,6 +136,13 @@ function render(note) {
             <button type="button" class="${scores[i.id] === n ? 'on' : ''}" data-item="${i.id}" data-score="${n}"
               ${!canRate || i.thresholds ? 'disabled' : ''}>${n}</button>`).join('')}</div>
         </div>`).join('')}
+      <div class="dosa-box">
+        <div class="dosa-head"><strong>Buku Dosa bulan ini</strong><span class="${dosa.list.length ? 'dosa-count on' : 'dosa-count'}">${dosa.list.length}</span></div>
+        ${!dosa.linked ? '<p class="muted">Akun ini belum ditautkan ke orang, jadi Buku Dosa belum bisa tampil. Deploy bisa menautkannya di Pengaturan, Kelola akun.</p>'
+          : dosa.list.length ? dosa.list.map((e) => `<div class="dosa-item"><div class="dosa-date">${dosaDate(e.entry_date)}</div><div><div class="dosa-text">${escapeHtml(e.note)}</div><small class="muted">oleh ${escapeHtml(e.recorded_name)}</small></div></div>`).join('')
+          : '<p class="muted">Tidak ada catatan.</p>'}
+        <a class="note" href="dosa.html">Lihat atau tambah di Buku Dosa</a>
+      </div>
       <div class="field"><label for="n-note">Catatan (opsional)</label>
         <input type="text" id="n-note" maxlength="300" value="${escapeHtml(note)}" ${canRate ? '' : 'disabled'}></div>
       ${canRate ? '<button type="button" class="btn block" id="n-save">Simpan</button>' : ''}
