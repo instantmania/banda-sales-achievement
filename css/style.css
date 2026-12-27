@@ -422,5 +422,7 @@ body.is-deploy .sb-deploy { display: block; }
 .dosa-hint { color: #a8574f; }
 
 /* ---------- Halaman Input (sales & Minilab): layar penuh, form di kiri, riwayat di kanan ---------- */
-.input-layout { display: grid; grid-template-columns: minmax(340px, 460px) 1fr; gap: 20px; align-items: start; }
-@media (max-width: 1000px) { .input-layout { grid-template-columns: 1fr; } }
+.input-layout { display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.input-layout > * { min-width: 0; }
+@media (max-width: 1000px) { .input-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .input-layout .table-wrap th, .input-layout .table-wrap td { padding-left: 8px; padding-right: 8px; } }
