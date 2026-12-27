@@ -150,7 +150,7 @@ async function loadList() {
       <tbody>
         ${rows.map(({ kind, r }) => `
           <tr>
-            <td>${escapeHtml(names[r.person_id] || '-')}</td>
+            <td><div class="who">${avatarHTML(names[r.person_id] || '-', 'sm')}<span>${escapeHtml(names[r.person_id] || '-')}</span></div></td>
             <td>${kind === 'promo'
               ? `<span class="badge promo">Promo</span> <span class="muted">${escapeHtml(promoName[r.promo_id] || '-')}</span>`
               : '<span class="badge">Penjualan</span>'}</td>
