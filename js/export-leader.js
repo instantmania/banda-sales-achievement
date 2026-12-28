@@ -77,6 +77,47 @@
     return { kpis: TEAM_KPI.map(([key, name]) => ({ key, name })), items, rows: s.data, names, leaders };
   }
 
+  // Hasil Performance Ranking per bulan (sama dengan halaman Performance Ranking)
+  async function rankData(p) {
+    const [people, positions, hist, conf] = await Promise.all([
+      getPeople(), getPositions(),
+      db.from('team_history').select('*'),
+      db.from('rank_config').select('*').maybeSingle(),
+    ]);
+    if (hist.error) return [];
+    const cfg = conf.data || { w_tim: 50, w_dosa: 20, w_vote: 30, dosa_scores: [4, 3, 2, 1] };
+    const out = [];
+    for (let ym = p.from; ym <= p.to; ym = addMonths(ym, 1)) {
+      const ms = monthStart(ym);
+      const me = monthEnd(ym);
+      const [tim, dosa, info] = await Promise.all([
+        db.rpc('rank_tim_scores', { p_month: ms }),
+        db.from('dosa_entries').select('person_id').gte('entry_date', ms).lte('entry_date', me),
+        db.rpc('rank_vote_info', { p_month: ms }),
+      ]);
+      if (tim.error || info.error || !tim.data || !tim.data.length || !info.data) continue;
+      const ids = new Set(hist.data.filter((m) => m.start_date <= me && (!m.end_date || m.end_date >= me)).map((m) => m.person_id));
+      const timMap = Object.fromEntries(tim.data.map((t) => [t.person_id, Number(t.final)]));
+      const dosaCount = {};
+      (dosa.error ? [] : dosa.data).forEach((d) => { dosaCount[d.person_id] = (dosaCount[d.person_id] || 0) + 1; });
+      const net = Object.fromEntries((info.data.totals || []).map((t) => [t.person_id, Number(t.net)]));
+      const voters = info.data.voters;
+      const wt = Number(cfg.w_tim), wd = Number(cfg.w_dosa), wv = voters > 0 ? Number(cfg.w_vote) : 0;
+      const ranked = people.filter((x) => ids.has(x.id) && timMap[x.id] != null).map((x) => {
+        const count = dosaCount[x.id] || 0;
+        const dosaScore = cfg.dosa_scores[Math.min(count, cfg.dosa_scores.length - 1)];
+        const vote = voters > 0 ? Math.max(1, Math.min(4, 2.5 + 1.5 * ((net[x.id] || 0) / (3 * voters)))) : null;
+        const total = (timMap[x.id] * wt + dosaScore * wd + (vote == null ? 0 : vote * wv)) / (wt + wd + wv);
+        const pos = positions.find((q) => q.id === x.position_id);
+        return { name: x.name, position: pos ? pos.name : '-', tim: timMap[x.id], count, vote, total };
+      }).sort((a, b) => b.total - a.total || b.tim - a.tim || a.count - b.count || a.name.localeCompare(b.name));
+      const top = ranked.slice(0, 3);
+      const bottom = ranked.slice(top.length).slice(-3).reverse();
+      out.push({ ym, label: monthLabel(ym), voters, leaders: info.data.leaders, cfg, ranked, top, bottom });
+    }
+    return out;
+  }
+
   /* ---------- PDF ---------- */
   const MX = 16;
   const PW = 297;
@@ -213,6 +254,72 @@
     doc.save(`Penilaian-Leader_${p.file}.pdf`);
   }
 
+  // Halaman Performance Ranking: Top 3 di kiri, Bottom 3 di kanan, satu blok per bulan
+  function pdfRanks(doc, ranks, p) {
+    doc.addPage();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(20);
+    doc.setTextColor(...INK);
+    doc.text('Performance Ranking', MX, 22);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.setTextColor(...MUTE);
+    doc.text(p.label, MX, 29);
+    let y = 44;
+    const colW = (PW - 2 * MX - 14) / 2;
+    ranks.forEach((r) => {
+      const need = 24 + Math.max(r.top.length, r.bottom.length) * 13;
+      if (y > PH - 20 - need) {
+        doc.addPage();
+        y = 24;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...INK);
+      doc.text(r.label, MX, y);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...MUTE);
+      doc.text(`Voting: ${r.voters} dari ${r.leaders} Leader  |  Skor = Nilai Tim ${Number(r.cfg.w_tim)}% + Buku Dosa ${Number(r.cfg.w_dosa)}% + Voting ${Number(r.cfg.w_vote)}%`, PW - MX, y, { align: 'right' });
+      doc.setDrawColor(...LINE);
+      doc.line(MX, y + 3, PW - MX, y + 3);
+      y += 11;
+      [[r.top, 'TOP 3', RGB[4], MX], [r.bottom, 'BOTTOM 3', RGB[1], MX + colW + 14]].forEach(([list, title, color, x]) => {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...MUTE);
+        doc.text(title, x, y);
+        list.forEach((it, i) => {
+          const yy = y + 9 + i * 13;
+          doc.setFillColor(...color);
+          doc.circle(x + 3.5, yy - 1, 3.5, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(8);
+          doc.text(String(i + 1), x + 3.5, yy + 0.2, { align: 'center' });
+          doc.setTextColor(...INK);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10.5);
+          doc.text(it.name, x + 11, yy - 1.2);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(...MUTE);
+          doc.text(`${it.position}  |  Tim ${num(it.tim)}  |  Dosa ${it.count}  |  Voting ${num(it.vote)}`, x + 11, yy + 3);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.setTextColor(...INK);
+          doc.text(num(it.total), x + colW, yy + 0.8, { align: 'right' });
+        });
+        if (!list.length) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(...MUTE);
+          doc.text('Belum cukup data.', x, y + 9);
+        }
+      });
+      y += 9 + Math.max(r.top.length, r.bottom.length, 1) * 13 + 8;
+    });
+  }
+
   function pdfTeam(d, p) {
     const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const gap = 26;
@@ -252,6 +359,7 @@
       });
       y += 3;
     });
+    if (d.ranks && d.ranks.length) pdfRanks(doc, d.ranks, p);
     footer(doc);
     doc.save(`Penilaian-Tim_${p.file}.pdf`);
   }
@@ -301,7 +409,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+  const r2 = (v) => (v == null ? null : Number(v.toFixed(2)));
 
   async function xlsxLeader(d, p) {
     const wb = new ExcelJS.Workbook();
@@ -337,6 +445,21 @@
       ...d.kpis.map((k) => r.scores[k.key] || null), Number(r.final), r.note || '']));
     sheetStyle(det, [16, 20, 22, ...d.kpis.map(() => 14), 13, 44]);
     colorScores(det, 4, 4 + d.kpis.length);
+    if (d.ranks && d.ranks.length) {
+      const top = wb.addWorksheet('Performance Ranking');
+      top.addRow(['Bulan', 'Kategori', 'Peringkat', 'Nama', 'Posisi', 'Buku Dosa (jumlah)', 'Nilai Tim', 'Voting', 'Skor akhir']);
+      d.ranks.forEach((r) => {
+        r.top.forEach((it, i) => top.addRow([r.label, 'Top', i + 1, it.name, it.position, it.count, r2(it.tim), r2(it.vote), r2(it.total)]));
+        r.bottom.forEach((it, i) => top.addRow([r.label, 'Bottom', i + 1, it.name, it.position, it.count, r2(it.tim), r2(it.vote), r2(it.total)]));
+      });
+      sheetStyle(top, [16, 11, 11, 22, 18, 17, 12, 12, 12]);
+      colorScores(top, 7, 9);
+      const all = wb.addWorksheet('Peringkat Lengkap');
+      all.addRow(['Bulan', 'Peringkat', 'Nama', 'Posisi', 'Buku Dosa (jumlah)', 'Nilai Tim', 'Voting', 'Skor akhir']);
+      d.ranks.forEach((r) => r.ranked.forEach((it, i) => all.addRow([r.label, i + 1, it.name, it.position, it.count, r2(it.tim), r2(it.vote), r2(it.total)])));
+      sheetStyle(all, [16, 11, 22, 18, 17, 12, 12, 12]);
+      colorScores(all, 6, 8);
+    }
     await save(wb, `Penilaian-Tim_${p.file}.xlsx`);
   }
 
@@ -348,6 +471,7 @@
     try {
       const d = await (kind === 'leader' ? leaderData(p) : teamData(p));
       if (!d) return showToast('Belum ada penilaian pada periode ini');
+      if (kind === 'team') d.ranks = await rankData(p).catch(() => []);
       if (kind === 'leader') await (fmt === 'pdf' ? pdfLeader(d, p) : xlsxLeader(d, p));
       else await (fmt === 'pdf' ? pdfTeam(d, p) : xlsxTeam(d, p));
     } catch (e) {
