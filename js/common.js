@@ -167,17 +167,16 @@ const ICON = {
 // auth: hanya tampil setelah login
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
-  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim'], ['dosa', 'dosa.html', 'Buku Dosa'], ['rank', 'rank.html', 'Peringkat Kinerja']] },
+  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim'], ['dosa', 'dosa.html', 'Buku Dosa'], ['rank', 'rank.html', 'Performance Ranking']] },
   { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
-  { key: 'setting', label: 'Pengaturan', deploy: true, items: [['akun', 'pengaturan.html', 'Kelola akun'], ['akun-tambah', 'pengaturan.html#tambah', 'Tambah akun']] },
+  { key: 'setting', label: 'Pengaturan', deploy: true, items: [['akun', 'pengaturan.html', 'Manage Accounts']] },
 ];
 
 // Menu aktif ditentukan dari halaman dan (untuk Admin/Minilab) dari #bagian
 function navKey(page) {
   if (page === 'minilab') return location.hash === '#hasil' ? 'hasil' : 'order';
   if (page === 'admin') return 'a-' + (location.hash.slice(1) || 'target');
-  if (page === 'akun') return location.hash === '#tambah' ? 'akun-tambah' : 'akun';
   return page;
 }
 
@@ -209,7 +208,7 @@ function renderNav(page) {
     <div class="sb-group ${m === current ? 'open' : ''} ${m.auth ? 'sb-auth' : ''} ${m.deploy ? 'sb-deploy' : ''}">
       <button type="button" class="sb-head">${ICON[m.key] || ICON.gear}<span>${m.label}</span>${ICON.chev}</button>
       <div class="sb-items">${m.items.map(([key, href, label, auth]) =>
-        `<a class="sb-link ${auth ? 'sb-auth' : ''}" data-key="${key}" href="${href}">${ICON[key === 'leader' ? 'ringkasan' : key === 'akun-tambah' ? 'akun' : key] || ICON[m.key] || ICON.gear}<span>${label}</span></a>`).join('')}</div>
+        `<a class="sb-link ${auth ? 'sb-auth' : ''}" data-key="${key}" href="${href}">${ICON[key === 'leader' ? 'ringkasan' : key] || ICON[m.key] || ICON.gear}<span>${label}</span></a>`).join('')}</div>
     </div>`).join('');
   document.body.append(back, bar);
 
