@@ -15,7 +15,6 @@ async function init() {
   $('s-list').addEventListener('click', onClick);
   $('s-list').addEventListener('change', (e) => { setRole(e); setLink(e); });
   await loadUsers();
-  if (location.hash === '#tambah') $('tambah').scrollIntoView();
 }
 
 async function callManage(body) {
