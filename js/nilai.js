@@ -138,7 +138,7 @@ function render(note) {
         </div>`).join('')}
       <div class="dosa-box">
         <div class="dosa-head"><strong>Buku Dosa bulan ini</strong><span class="${dosa.list.length ? 'dosa-count on' : 'dosa-count'}">${dosa.list.length}</span></div>
-        ${!dosa.linked ? '<p class="muted">Akun ini belum ditautkan ke orang, jadi Buku Dosa belum bisa tampil. Deploy bisa menautkannya di Pengaturan, Kelola akun.</p>'
+        ${!dosa.linked ? '<p class="muted">Akun ini belum ditautkan ke orang, jadi Buku Dosa belum bisa tampil. Deploy bisa menautkannya di Pengaturan, Manage Accounts.</p>'
           : dosa.list.length ? dosa.list.map((e) => `<div class="dosa-item"><div class="dosa-date">${dosaDate(e.entry_date)}</div><div><div class="dosa-text">${escapeHtml(e.note)}</div><small class="muted">oleh ${escapeHtml(e.recorded_name)}</small></div></div>`).join('')
           : '<p class="muted">Tidak ada catatan.</p>'}
         <a class="note" href="dosa.html">Lihat atau tambah di Buku Dosa</a>
