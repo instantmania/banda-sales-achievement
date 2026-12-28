@@ -426,3 +426,18 @@ body.is-deploy .sb-deploy { display: block; }
 .input-layout > * { min-width: 0; }
 @media (max-width: 1000px) { .input-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 800px) { .input-layout .table-wrap th, .input-layout .table-wrap td { padding-left: 8px; padding-right: 8px; } }
+
+/* ---------- Performance Ranking ---------- */
+.rank-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 800px) { .rank-cards { grid-template-columns: minmax(0, 1fr); } }
+.rank-card h2 { margin-bottom: 4px; }
+.rank-item { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rank-item:last-child { border-bottom: 0; }
+.rank-no { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-weight: 700; font-size: 13px; background: rgba(14, 59, 59, 0.08); color: #0e3b3b; }
+.rank-card.top .rank-no { background: #0e3b3b; color: #fff; }
+.rank-card.bottom .rank-no { background: #c4755a; color: #fff; }
+.rank-score { font-size: 18px; font-weight: 700; color: #0e3b3b; text-align: right; }
+.rank-break { font-size: 12px; color: #7a8a8a; }
+.vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 800px) { .vote-grid { grid-template-columns: minmax(0, 1fr); } }
+.vote-col h3 { font-size: 14px; margin: 0 0 8px; }
