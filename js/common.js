@@ -151,6 +151,7 @@ const ICON = {
   hasil: svg('<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M16 3.500A9 9 0 0 1 20.500 8H16z"/>'),
   chev: svg('<path d="m9 6 6 6-6 6"/>'),
   dosa: svg('<path d="M4 19.500V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zm0 0A2 2 0 0 0 6 21.500h13M9 8h6M9 12h4"/>'),
+  rank: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
   ringkasan: svg('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
   nilai: svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.900 6.600 19.800l1.100-6.1-4.500-4.3 6.100-.8z"/>'),
   admin: svg('<path d="M12 2.5 4.5 5.5v5.8c0 4.7 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.5 7.5-10.2V5.5z"/><path d="m9 12 2 2 4-4"/>'),
@@ -166,7 +167,7 @@ const ICON = {
 // auth: hanya tampil setelah login
 const MENU = [
   { key: 'sales', label: 'Sales', items: [['dashboard', 'index.html', 'Dashboard'], ['compare', 'compare.html', 'Compare'], ['input', 'input.html', 'Input'], ['history', 'history.html', 'History']] },
-  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim'], ['dosa', 'dosa.html', 'Buku Dosa']] },
+  { key: 'leader', label: 'Leader', auth: true, items: [['leader', 'leader.html', 'Ringkasan'], ['nilai', 'nilai.html', 'Penilaian'], ['tim', 'tim.html', 'Nilai Tim'], ['dosa', 'dosa.html', 'Buku Dosa'], ['rank', 'rank.html', 'Performance Ranking']] },
   { key: 'minilab', label: 'Minilab', items: [['order', 'minilab.html#input', 'Input Order'], ['hasil', 'minilab.html#hasil', 'Hasil Order']] },
   { key: 'admin', label: 'Admin', auth: true, items: [['a-target', 'admin.html#target', 'Target Bulanan'], ['a-people', 'admin.html#people', 'Orang & Posisi'], ['a-promo', 'admin.html#promo', 'Promo'], ['a-sales', 'admin.html#sales', 'Data Sales'], ['a-export', 'admin.html#export', 'Export']] },
   { key: 'setting', label: 'Pengaturan', deploy: true, items: [['akun', 'pengaturan.html', 'Kelola akun'], ['akun-tambah', 'pengaturan.html#tambah', 'Tambah akun']] },
